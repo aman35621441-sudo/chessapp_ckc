@@ -122,6 +122,31 @@ export function ScreenShell({
 
   return (
     <LinearGradient colors={palette.heroGradient} style={styles.flex}>
+      {/* Ambient editorial aura glows inspired by warm peach & soft mint washes */}
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <View
+          style={[
+            styles.auraOrbTop,
+            {
+              backgroundColor:
+                palette.mode === 'light'
+                  ? 'rgba(255, 210, 166, 0.34)'
+                  : 'rgba(200, 164, 93, 0.10)',
+            },
+          ]}
+        />
+        <View
+          style={[
+            styles.auraOrbSide,
+            {
+              backgroundColor:
+                palette.mode === 'light'
+                  ? 'rgba(189, 229, 219, 0.32)'
+                  : 'rgba(114, 47, 55, 0.12)',
+            },
+          ]}
+        />
+      </View>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -135,6 +160,22 @@ export function ScreenShell({
 const styles = StyleSheet.create({
   flex: {
     flex: 1,
+  },
+  auraOrbTop: {
+    position: 'absolute',
+    top: -90,
+    left: -60,
+    width: 300,
+    height: 300,
+    borderRadius: 150,
+  },
+  auraOrbSide: {
+    position: 'absolute',
+    top: 120,
+    right: -80,
+    width: 260,
+    height: 260,
+    borderRadius: 130,
   },
   scrollContent: {
     paddingHorizontal: 18,
@@ -161,7 +202,7 @@ const styles = StyleSheet.create({
   backBtn: {
     width: 40,
     height: 40,
-    borderRadius: 12,
+    borderRadius: 20,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',

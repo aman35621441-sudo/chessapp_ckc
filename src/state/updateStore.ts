@@ -74,8 +74,13 @@ export const useUpdateStore = create<UpdateStoreState>((set, get) => ({
 
   checkNow: async (options = {}) => {
     const manual = Boolean(options.manual);
+    const inMaintenanceLock = get().evaluation?.action === 'maintenance';
     const now = Date.now();
-    if (!manual && now - lastForegroundAttemptMs < MIN_FOREGROUND_INTERVAL_MS) {
+    if (
+      !manual &&
+      !inMaintenanceLock &&
+      now - lastForegroundAttemptMs < MIN_FOREGROUND_INTERVAL_MS
+    ) {
       return;
     }
     lastForegroundAttemptMs = now;

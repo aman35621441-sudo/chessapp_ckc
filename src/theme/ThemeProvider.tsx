@@ -19,15 +19,15 @@ interface ThemeContextValue {
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
-  preference: 'dark',
-  palette: DARK_PALETTE,
-  isDark: true,
+  preference: 'light',
+  palette: LIGHT_PALETTE,
+  isDark: false,
   setPreference: async () => undefined,
 });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const systemScheme = useColorScheme();
-  const [preference, setPreferenceState] = useState<ThemeModePreference>('dark');
+  const [preference, setPreferenceState] = useState<ThemeModePreference>('light');
 
   useEffect(() => {
     let mounted = true;

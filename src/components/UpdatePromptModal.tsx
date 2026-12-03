@@ -21,6 +21,7 @@ export function UpdatePromptModal() {
   const statusMessage = useUpdateStore((s) => s.statusMessage);
   const errorMessage = useUpdateStore((s) => s.errorMessage);
   const startUpdateFlow = useUpdateStore((s) => s.startUpdateFlow);
+  const checkNow = useUpdateStore((s) => s.checkNow);
   const dismissOptional = useUpdateStore((s) => s.dismissOptional);
 
   if (!modalVisible || !evaluation || evaluation.action === 'none') {
@@ -145,7 +146,15 @@ export function UpdatePromptModal() {
             </View>
           ) : null}
 
-          {!isMaintenance ? (
+          {isMaintenance ? (
+            <View style={styles.actions}>
+              <SpringButton
+                title="Check Status Again"
+                loading={phase === 'checking'}
+                onPress={() => checkNow({ manual: true })}
+              />
+            </View>
+          ) : (
             <View style={styles.actions}>
               <SpringButton
                 title={
@@ -168,7 +177,7 @@ export function UpdatePromptModal() {
                 />
               ) : null}
             </View>
-          ) : null}
+          )}
         </LinearGradient>
       </View>
     </Modal>

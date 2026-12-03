@@ -83,6 +83,9 @@ export function FloatingTabBar({
             }
           };
 
+          const activeBg = palette.mode === 'light' ? '#141414' : palette.gold;
+          const activeFg = palette.mode === 'light' ? '#FFFFFF' : '#141414';
+
           return (
             <Pressable
               key={route.key}
@@ -92,9 +95,10 @@ export function FloatingTabBar({
               onPress={onPress}
               style={[
                 styles.tabItem,
-                isFocused && {
-                  backgroundColor: palette.goldSoft,
-                },
+                isFocused && [
+                  styles.tabItemActive,
+                  { backgroundColor: activeBg },
+                ],
               ]}
             >
               <Ionicons
@@ -103,18 +107,17 @@ export function FloatingTabBar({
                     ? (cfg?.activeIcon ?? 'ellipse')
                     : (cfg?.icon ?? 'ellipse-outline')
                 }
-                size={21}
-                color={isFocused ? palette.gold : palette.textMuted}
+                size={19}
+                color={isFocused ? activeFg : palette.textMuted}
               />
-              <Text
-                style={[
-                  styles.label,
-                  { color: isFocused ? palette.gold : palette.textMuted },
-                ]}
-                numberOfLines={1}
-              >
-                {label}
-              </Text>
+              {isFocused ? (
+                <Text
+                  style={[styles.label, { color: activeFg }]}
+                  numberOfLines={1}
+                >
+                  {label}
+                </Text>
+              ) : null}
             </Pressable>
           );
         })}
@@ -129,33 +132,36 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    paddingHorizontal: 14,
+    paddingHorizontal: 18,
   },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-around',
-    borderRadius: 24,
+    justifyContent: 'space-between',
+    borderRadius: 999,
     borderWidth: 1,
-    paddingHorizontal: 6,
-    paddingVertical: 8,
-    shadowColor: '#000000',
+    paddingHorizontal: 8,
+    paddingVertical: 7,
+    shadowColor: '#1A1610',
     shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.3,
-    shadowRadius: 20,
+    shadowOpacity: 0.12,
+    shadowRadius: 22,
     elevation: 10,
   },
   tabItem: {
-    flex: 1,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 7,
-    paddingHorizontal: 4,
-    borderRadius: 16,
-    gap: 3,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 999,
+    gap: 6,
+  },
+  tabItemActive: {
+    paddingHorizontal: 16,
   },
   label: {
-    fontSize: 10.5,
+    fontSize: 12.5,
     fontWeight: '700',
     letterSpacing: 0.2,
   },

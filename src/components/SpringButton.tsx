@@ -18,7 +18,6 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { useTheme } from '@/theme/ThemeProvider';
-import { RADII } from '@/theme/tokens';
 
 export type SpringButtonVariant = 'primary' | 'burgundy' | 'outline' | 'ghost';
 
@@ -64,7 +63,9 @@ export function SpringButton({
 
   const textColor =
     variant === 'primary'
-      ? '#171717'
+      ? palette.mode === 'light'
+        ? '#FFFFFF'
+        : '#171717'
       : variant === 'burgundy'
         ? '#F5EFE3'
         : variant === 'outline'
@@ -142,13 +143,13 @@ export function SpringButton({
 
 const styles = StyleSheet.create({
   pressable: {
-    borderRadius: RADII.md,
+    borderRadius: 999,
     overflow: 'hidden',
   },
   gradientBox: {
-    minHeight: 50,
-    borderRadius: RADII.md,
-    paddingHorizontal: 18,
+    minHeight: 48,
+    borderRadius: 999,
+    paddingHorizontal: 20,
     paddingVertical: 12,
     alignItems: 'center',
     justifyContent: 'center',

@@ -218,9 +218,10 @@ export async function checkForHybridUpdate(): Promise<FullUpdateCheckResult> {
     offlineOrUnavailable = true;
   }
 
-  // Persist / read cached mandatory compatibility lock for offline safety
-  if (remote) {
-    if (remote.isMandatory || remote.maintenanceMode) {
+  // Persist / read cached mandatory compatibility lock ONLY when offline;
+  // if backend responds cleanly online without maintenance/mandatory lock, clear it.
+  if (!offlineOrUnavailable) {
+    if (remote && (remote.isMandatory || remote.maintenanceMode)) {
       await AsyncStorage.setItem(
         CACHED_MANDATORY_KEY,
         JSON.stringify(remote),
@@ -228,7 +229,7 @@ export async function checkForHybridUpdate(): Promise<FullUpdateCheckResult> {
     } else {
       await AsyncStorage.removeItem(CACHED_MANDATORY_KEY).catch(() => undefined);
     }
-  } else {
+  } else if (!remote) {
     try {
       const cachedRaw = await AsyncStorage.getItem(CACHED_MANDATORY_KEY);
       if (cachedRaw) {

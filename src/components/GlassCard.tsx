@@ -15,7 +15,6 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { useTheme } from '@/theme/ThemeProvider';
-import { RADII } from '@/theme/tokens';
 
 interface GlassCardProps {
   children: React.ReactNode;
@@ -44,8 +43,8 @@ export function GlassCard({
     backgroundColor: palette.surfaceGlass,
     borderColor: goldBorder ? palette.borderGold : palette.border,
     borderWidth: 1,
-    borderRadius: RADII.lg,
-    padding: 16,
+    borderRadius: 24,
+    padding: 18,
   };
 
   const flatStyle = (StyleSheet.flatten(style) ?? {}) as ViewStyle;
@@ -95,10 +94,10 @@ export function GlassCard({
 
 const styles = StyleSheet.create({
   shadow: {
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.22,
-    shadowRadius: 16,
-    elevation: 5,
+    shadowColor: '#1A1610',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.06,
+    shadowRadius: 20,
+    elevation: 3,
   },
 });

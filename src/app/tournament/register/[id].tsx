@@ -43,7 +43,8 @@ const GATEWAYS: { id: PaymentGateway; label: string }[] = [
 ];
 
 export default function TournamentRegistrationScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id: rawId } = useLocalSearchParams<{ id?: string | string[] }>();
+  const id = Array.isArray(rawId) ? rawId[0] : rawId;
   const { palette } = useTheme();
   const control = useAppControlStore((s) => s.control);
   const enabledGateways = GATEWAYS.filter((gw) => control.allowPaymentGateways[gw.id]);
@@ -52,7 +53,8 @@ export default function TournamentRegistrationScreen() {
   const user = useAuthStore((s) => s.user);
   const { data: tournaments = [] } = usePublicTournaments();
 
-  const tournament = tournaments.find((t) => t.id === id);
+  const tournament = tournaments.find((t) => t.id === id || t.slug === id);
+  const resolvedTournamentId = tournament?.id ?? id ?? '';
   const ownerId = user?.id ?? 'guest';
 
   const [step, setStep] = useState<1 | 2>(1);
@@ -80,8 +82,9 @@ export default function TournamentRegistrationScreen() {
   const [createdRegistration, setCreatedRegistration] =
     useState<TournamentRegistration | null>(null);
 
+  const firstCat = tournament?.categories?.[0];
   const effectiveCategoryId =
-    categoryId || tournament?.categories?.[0]?.id || '';
+    categoryId || (firstCat?.categoryKey ?? firstCat?.id ?? '');
 
   // Check owner-scoped draft from local safe storage and server
   useEffect(() => {
@@ -241,7 +244,7 @@ export default function TournamentRegistrationScreen() {
     if (!id) return;
     setErrorText(null);
     const parsed = tournamentRegistrationSchema.safeParse({
-      tournamentId: id,
+      tournamentId: resolvedTournamentId,
       categoryId: effectiveCategoryId,
       playerName,
       email,
@@ -365,12 +368,13 @@ export default function TournamentRegistrationScreen() {
 
           <View style={styles.catList}>
             {(tournament?.categories ?? []).map((cat) => {
-              const selected = effectiveCategoryId === cat.id;
+              const catKey = cat.categoryKey ?? cat.id;
+              const selected = effectiveCategoryId === catKey;
               return (
                 <Pressable
                   key={cat.id}
                   onPress={() => {
-                    setCategoryId(cat.id);
+                    setCategoryId(catKey);
                     setHasEditedSinceMount(true);
                     setDiscountInfo(null);
                   }}
