@@ -33,6 +33,7 @@ export default function LiveCentreScreen() {
   const effectiveTid = currentTournament?.id ?? '';
   const effectiveCategory =
     selectedCategory ||
+    currentTournament?.categories[0]?.categoryKey ||
     currentTournament?.categories[0]?.key ||
     currentTournament?.categories[0]?.id ||
     'open';
@@ -109,7 +110,10 @@ export default function LiveCentreScreen() {
                   onPress={() => {
                     setSelectedTid(t.id);
                     setSelectedCategory(
-                      t.categories[0]?.key ?? t.categories[0]?.id ?? 'open',
+                      t.categories[0]?.categoryKey ??
+                        t.categories[0]?.key ??
+                        t.categories[0]?.id ??
+                        'open',
                     );
                   }}
                   style={[
@@ -141,7 +145,7 @@ export default function LiveCentreScreen() {
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
           <View style={styles.hList}>
             {currentTournament.categories.map((cat) => {
-              const catKey = cat.key ?? cat.id;
+              const catKey = cat.categoryKey ?? cat.key ?? cat.id;
               const active = effectiveCategory === catKey;
               return (
                 <Pressable

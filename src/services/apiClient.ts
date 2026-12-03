@@ -6,6 +6,7 @@ import type {
   AdminOverviewResponse,
   AnnouncementItem,
   ApiHealthResponse,
+  AppReleasePublicInfo,
   AuditLogEntry,
   AuthResponse,
   AuthUser,
@@ -403,6 +404,49 @@ export const ckcApi = {
       `/api/player/academy/puzzles/${encodeURIComponent(puzzleId)}/attempt`,
       { method: 'POST', body: { moveUci }, auth: true },
     ),
+
+  // ---- App Release & Hybrid Updates ----
+  getLatestAppRelease: (params: {
+    platform: 'android' | 'ios';
+    channel: string;
+    version: string;
+    buildCode: number;
+    runtimeVersion: string;
+  }) => {
+    const query = new URLSearchParams({
+      platform: params.platform,
+      channel: params.channel,
+      version: params.version,
+      buildCode: String(params.buildCode),
+      runtimeVersion: params.runtimeVersion,
+    }).toString();
+    return apiRequest<{ release: AppReleasePublicInfo | null }>(
+      `/api/app/releases/latest?${query}`,
+    );
+  },
+  reportAppUpdateEvent: (payload: {
+    releaseId?: string;
+    platform: 'android' | 'ios';
+    distributionChannel: string;
+    installedVersion: string;
+    installedVersionCode: number;
+    runtimeVersion?: string;
+    otaUpdateId?: string | null;
+    eventType:
+      | 'check'
+      | 'prompt_shown'
+      | 'download_started'
+      | 'install_launched'
+      | 'ota_applied'
+      | 'dismissed'
+      | 'error';
+    detail?: string;
+  }) =>
+    apiRequest<{ ok?: boolean }>('/api/app/releases/telemetry', {
+      method: 'POST',
+      body: payload,
+      timeoutMs: 8000,
+    }),
 
   // ---- Staff & Admin Operations ----
   getAdminOverview: () =>

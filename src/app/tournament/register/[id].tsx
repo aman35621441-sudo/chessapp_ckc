@@ -23,6 +23,7 @@ import {
   loadSafeLocalDraft,
   saveSafeLocalDraft,
 } from '@/services/offlineCache';
+import { useAppActivityStore } from '@/state/appActivityStore';
 import { useAuthStore } from '@/state/authStore';
 import { useTheme } from '@/theme/ThemeProvider';
 import type {
@@ -254,6 +255,7 @@ export default function TournamentRegistrationScreen() {
     }
 
     setSubmitting(true);
+    useAppActivityStore.getState().beginOperation('tournament_registration');
     try {
       const res = await ckcApi.createRegistration(parsed.data);
       // Clear saved draft ONLY after confirmed backend registration creation
@@ -272,6 +274,7 @@ export default function TournamentRegistrationScreen() {
           : 'Registration submission failed. Your draft is safely preserved.',
       );
     } finally {
+      useAppActivityStore.getState().endOperation('tournament_registration');
       setSubmitting(false);
     }
   };

@@ -20,8 +20,10 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { CkcLogoHeader } from '@/components/CkcLogoHeader';
 import { GlassCard } from '@/components/GlassCard';
 import { SpringButton } from '@/components/SpringButton';
+import { UpdatePromptModal } from '@/components/UpdatePromptModal';
 import { configureNotificationChannel } from '@/services/notifications';
 import { useAuthStore } from '@/state/authStore';
+import { useUpdateStore } from '@/state/updateStore';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 import { I18nProvider } from '@/utils/i18n';
 
@@ -46,11 +48,16 @@ function RootNavigator() {
   const unlockWithBiometrics = useAuthStore((s) => s.unlockWithBiometrics);
   const signOut = useAuthStore((s) => s.signOut);
   const user = useAuthStore((s) => s.user);
+  const hydrateMeta = useUpdateStore((s) => s.hydrateMeta);
+  const checkNow = useUpdateStore((s) => s.checkNow);
 
   useEffect(() => {
     bootstrap();
     configureNotificationChannel().catch(() => undefined);
-  }, [bootstrap]);
+    hydrateMeta()
+      .then(() => checkNow())
+      .catch(() => undefined);
+  }, [bootstrap, hydrateMeta, checkNow]);
 
   useEffect(() => {
     if (!isBootstrapping) {
@@ -61,9 +68,12 @@ function RootNavigator() {
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state: AppStateStatus) => {
       focusManager.setFocused(state === 'active');
+      if (state === 'active') {
+        checkNow().catch(() => undefined);
+      }
     });
     return () => sub.remove();
-  }, []);
+  }, [checkNow]);
 
   if (user && biometricLocked) {
     return (
@@ -107,6 +117,7 @@ function RootNavigator() {
           animation: 'fade_from_bottom',
         }}
       />
+      <UpdatePromptModal />
     </>
   );
 }

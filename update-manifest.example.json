@@ -1,0 +1,23 @@
+{
+  "id": "rel_example_1_0_2",
+  "platform": "android",
+  "distributionChannel": "production",
+  "appVersion": "1.0.2",
+  "nativeVersionCode": 3,
+  "runtimeVersion": "1.0.2",
+  "otaUpdateId": null,
+  "updateType": "hybrid",
+  "releaseNotes": "- Improved Swiss round live standings refresh\n- Added SHA-256 APK download verification\n- Preserved active payments & forms during updates",
+  "apkDownloadUrl": "https://releases.chessknightclub.in/android/ChessKnightClub-v1.0.2.apk",
+  "playStoreUrl": "https://play.google.com/store/apps/details?id=in.chessknightclub.app",
+  "apkChecksumSha256": "REPLACE_WITH_64_CHAR_LOWERCASE_SHA256_HEX",
+  "downloadSizeBytes": 43500000,
+  "minSupportedVersion": "1.0.0",
+  "minSupportedVersionCode": 1,
+  "isMandatory": false,
+  "maintenanceMode": false,
+  "maintenanceMessage": null,
+  "publicationStatus": "published",
+  "rolloutPercentage": 100,
+  "publishedAtIso": "2026-12-03T18:00:00Z"
+}

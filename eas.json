@@ -7,25 +7,42 @@
     "development": {
       "developmentClient": true,
       "distribution": "internal",
+      "channel": "development",
       "env": {
-        "EXPO_PUBLIC_API_BASE_URL": "https://www.chessknightclub.in"
+        "EXPO_PUBLIC_API_BASE_URL": "https://www.chessknightclub.in",
+        "EXPO_PUBLIC_APP_CHANNEL": "development"
       }
     },
     "preview": {
       "distribution": "internal",
+      "channel": "preview",
       "android": {
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_BASE_URL": "https://www.chessknightclub.in"
+        "EXPO_PUBLIC_API_BASE_URL": "https://www.chessknightclub.in",
+        "EXPO_PUBLIC_APP_CHANNEL": "preview"
+      }
+    },
+    "production-apk": {
+      "distribution": "internal",
+      "channel": "production",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_BASE_URL": "https://www.chessknightclub.in",
+        "EXPO_PUBLIC_APP_CHANNEL": "production"
       }
     },
     "production": {
+      "channel": "production",
       "android": {
         "buildType": "app-bundle"
       },
       "env": {
-        "EXPO_PUBLIC_API_BASE_URL": "https://www.chessknightclub.in"
+        "EXPO_PUBLIC_API_BASE_URL": "https://www.chessknightclub.in",
+        "EXPO_PUBLIC_APP_CHANNEL": "production"
       }
     }
   }

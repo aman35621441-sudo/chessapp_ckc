@@ -73,6 +73,42 @@ export interface ApiHealthResponse {
   timestamp?: string;
 }
 
+export interface AppUpdateManifest {
+  latestVersion: string;
+  latestBuildCode?: number;
+  minSupportedVersion?: string;
+  minSupportedBuildCode?: number;
+  forceUpdate?: boolean;
+  apkDownloadUrl?: string;
+  playStoreUrl?: string;
+  releaseNotes?: string | string[];
+  publishedAtIso?: string;
+}
+
+export interface AppReleasePublicInfo {
+  id: string;
+  platform: 'android' | 'ios';
+  distributionChannel: 'production' | 'preview' | 'development';
+  appVersion: string;
+  nativeVersionCode: number;
+  runtimeVersion: string;
+  otaUpdateId?: string | null;
+  updateType: 'ota' | 'apk' | 'play_store' | 'hybrid';
+  releaseNotes: string;
+  apkDownloadUrl?: string | null;
+  playStoreUrl?: string | null;
+  apkChecksumSha256?: string | null;
+  downloadSizeBytes?: number | null;
+  minSupportedVersion: string;
+  minSupportedVersionCode: number;
+  isMandatory: boolean;
+  maintenanceMode: boolean;
+  maintenanceMessage?: string | null;
+  publicationStatus: 'draft' | 'preview' | 'published' | 'withdrawn' | 'rolled_back';
+  rolloutPercentage: number;
+  publishedAtIso?: string | null;
+}
+
 export interface SiteCmsConfig {
   clubName?: string;
   tagline?: string;
@@ -82,6 +118,7 @@ export interface SiteCmsConfig {
   contactPhone?: string;
   instagramHandle?: string;
   announcementBanner?: string;
+  mobileApp?: AppUpdateManifest;
   [key: string]: unknown;
 }
 
@@ -95,31 +132,49 @@ export interface DowntimeState {
 export interface TournamentCategory {
   id: string;
   key?: string;
+  categoryKey?: string;
   name: string;
   entryFeeInr: number;
   maxPlayers?: number | null;
+  maxSeats?: number | null;
   registeredCount?: number | null;
   ageLimit?: string | null;
+  eligibilityNote?: string | null;
   ratingLimit?: string | null;
   description?: string | null;
   prizePool?: string | null;
+  categoryPrizePoolInr?: number | null;
+  firstPrizeInr?: number | null;
+  secondPrizeInr?: number | null;
+  thirdPrizeInr?: number | null;
+  dayLabel?: string | null;
+  eventDate?: string | null;
+  meritRecognition?: string | null;
 }
 
 export interface ManagedTournament {
   id: string;
   slug?: string | null;
   title: string;
+  seasonLabel?: string | null;
   subtitle?: string | null;
   description?: string | null;
   venue: string;
   city?: string | null;
   state?: string | null;
-  startDate: string;
+  startDate?: string | null;
+  startDateIso?: string | null;
+  startDateLabel?: string | null;
   endDate?: string | null;
   registrationDeadline?: string | null;
   format?: string | null;
+  formatSummary?: string | null;
   timeControl?: string | null;
   totalRounds?: number | null;
+  rounds?: string | null;
+  prizePoolInr?: number | null;
+  prizeSummaryNote?: string | null;
+  rulesText?: string | null;
   status: string;
   isPublished?: boolean;
   isArchived?: boolean;

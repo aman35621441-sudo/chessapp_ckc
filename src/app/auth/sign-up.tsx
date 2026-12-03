@@ -10,6 +10,7 @@ import { ScreenShell } from '@/components/ScreenShell';
 import { SpringButton } from '@/components/SpringButton';
 import { StatusPill } from '@/components/StatusPill';
 import { ApiError, ckcApi } from '@/services/apiClient';
+import { useAppActivityStore } from '@/state/appActivityStore';
 import { useAuthStore } from '@/state/authStore';
 import { useTheme } from '@/theme/ThemeProvider';
 import { emailSchema, otpVerifySchema, signUpProfileSchema } from '@/validation/schemas';
@@ -64,6 +65,7 @@ export default function SignUpScreen() {
       return;
     }
     setLoading(true);
+    useAppActivityStore.getState().beginOperation('player_signup');
     try {
       const res = await ckcApi.sendRegistrationOtp(parsed.data.email);
       setOtpSent(true);
@@ -71,6 +73,7 @@ export default function SignUpScreen() {
     } catch (err) {
       setErrorMsg(err instanceof ApiError ? err.message : 'Unable to send OTP.');
     } finally {
+      useAppActivityStore.getState().endOperation('player_signup');
       setLoading(false);
     }
   };
@@ -83,6 +86,7 @@ export default function SignUpScreen() {
       return;
     }
     setLoading(true);
+    useAppActivityStore.getState().beginOperation('player_signup');
     try {
       const res = await ckcApi.verifyRegistrationOtp(
         parsed.data.email,
@@ -97,6 +101,7 @@ export default function SignUpScreen() {
     } catch (err) {
       setErrorMsg(err instanceof ApiError ? err.message : 'Invalid or expired OTP.');
     } finally {
+      useAppActivityStore.getState().endOperation('player_signup');
       setLoading(false);
     }
   };
@@ -142,6 +147,7 @@ export default function SignUpScreen() {
     }
 
     setLoading(true);
+    useAppActivityStore.getState().beginOperation('player_signup');
     try {
       const res = await ckcApi.registerPlayer({
         firstName: parsed.data.firstName,
@@ -166,6 +172,7 @@ export default function SignUpScreen() {
     } catch (err) {
       setErrorMsg(err instanceof ApiError ? err.message : 'Registration failed.');
     } finally {
+      useAppActivityStore.getState().endOperation('player_signup');
       setLoading(false);
     }
   };

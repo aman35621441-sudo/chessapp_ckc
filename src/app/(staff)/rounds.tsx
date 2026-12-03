@@ -9,6 +9,7 @@ import { SpringButton } from '@/components/SpringButton';
 import { StatusPill } from '@/components/StatusPill';
 import { getStaffCapabilities } from '@/permissions/rbac';
 import { ApiError, ckcApi } from '@/services/apiClient';
+import { useAppActivityStore } from '@/state/appActivityStore';
 import { useAuthStore } from '@/state/authStore';
 import { useTheme } from '@/theme/ThemeProvider';
 import type { PairingFormat, PairingResultCode } from '@/types/api';
@@ -52,6 +53,7 @@ export default function StaffRoundsManagerScreen() {
   const effectiveTid = currentTournament?.id ?? '';
   const effectiveCategory =
     selectedCategory ||
+    currentTournament?.categories[0]?.categoryKey ||
     currentTournament?.categories[0]?.key ||
     currentTournament?.categories[0]?.id ||
     'open';
@@ -122,12 +124,14 @@ export default function StaffRoundsManagerScreen() {
   const handleSetResult = async (pairingId: string, result: PairingResultCode) => {
     setBusy(true);
     setBanner(null);
+    useAppActivityStore.getState().beginOperation('staff_result_entry');
     try {
       await ckcApi.updateAdminPairingResult(pairingId, { result });
       roundsQuery.refetch();
     } catch (err) {
       setBanner(err instanceof ApiError ? err.message : 'Result update failed.');
     } finally {
+      useAppActivityStore.getState().endOperation('staff_result_entry');
       setBusy(false);
     }
   };
@@ -146,6 +150,7 @@ export default function StaffRoundsManagerScreen() {
           text: nextState ? 'Publish Live' : 'Move to Draft',
           onPress: async () => {
             setBusy(true);
+            useAppActivityStore.getState().beginOperation('staff_round_publish');
             try {
               await ckcApi.publishAdminRound(activeRound.id, nextState, nextState);
               setBanner(
@@ -158,6 +163,7 @@ export default function StaffRoundsManagerScreen() {
             } catch (err) {
               setBanner(err instanceof ApiError ? err.message : 'Publish update failed.');
             } finally {
+              useAppActivityStore.getState().endOperation('staff_round_publish');
               setBusy(false);
             }
           },
@@ -169,6 +175,7 @@ export default function StaffRoundsManagerScreen() {
   const handleSyncStandings = async () => {
     if (!effectiveTid) return;
     setBusy(true);
+    useAppActivityStore.getState().beginOperation('staff_standings_sync');
     try {
       await ckcApi.syncTournamentStandings(effectiveTid, effectiveCategory);
       setBanner('Official standings synced from published round results.');
@@ -176,6 +183,7 @@ export default function StaffRoundsManagerScreen() {
     } catch (err) {
       setBanner(err instanceof ApiError ? err.message : 'Sync failed.');
     } finally {
+      useAppActivityStore.getState().endOperation('staff_standings_sync');
       setBusy(false);
     }
   };
@@ -227,7 +235,10 @@ export default function StaffRoundsManagerScreen() {
                 onPress={() => {
                   setSelectedTid(t.id);
                   setSelectedCategory(
-                    t.categories[0]?.key ?? t.categories[0]?.id ?? 'open',
+                    t.categories[0]?.categoryKey ??
+                      t.categories[0]?.key ??
+                      t.categories[0]?.id ??
+                      'open',
                   );
                 }}
                 style={[
@@ -258,7 +269,7 @@ export default function StaffRoundsManagerScreen() {
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
           <View style={styles.hRow}>
             {currentTournament.categories.map((cat) => {
-              const catKey = cat.key ?? cat.id;
+              const catKey = cat.categoryKey ?? cat.key ?? cat.id;
               const active = effectiveCategory === catKey;
               return (
                 <Pressable

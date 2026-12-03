@@ -153,7 +153,7 @@ export default function PlayerTournamentsScreen() {
 
               <Text style={[styles.title, { color: palette.text }]}>{item.title}</Text>
               <Text style={[styles.meta, { color: palette.textMuted }]}>
-                {item.venue} • {formatDateShort(item.startDate)}
+                {item.venue} • {item.startDateLabel || formatDateShort(item.startDateIso ?? item.startDate)}
               </Text>
 
               <View style={styles.bottomRow}>

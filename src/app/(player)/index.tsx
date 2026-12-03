@@ -31,7 +31,9 @@ export default function PlayerHomeScreen() {
     (t) => !t.isArchived && t.status !== 'completed',
   );
   const featured = openTournaments[0] ?? portal?.tournaments?.[0];
-  const countdown = featured ? getCountdownParts(featured.startDate) : null;
+  const countdown = featured
+    ? getCountdownParts(featured.startDateIso ?? featured.startDate)
+    : null;
   const nextPairing = portal?.livePairings?.[0];
   const latestAnnouncements = (portal?.announcements ?? []).slice(0, 3);
 
@@ -189,7 +191,7 @@ export default function PlayerHomeScreen() {
             {featured.title}
           </Text>
           <Text style={[styles.featuredMeta, { color: palette.textMuted }]}>
-            {featured.venue} • {formatDateShort(featured.startDate)}
+            {featured.venue} • {featured.startDateLabel || formatDateShort(featured.startDateIso ?? featured.startDate)}
           </Text>
           <SpringButton
             title="View Categories & Register"

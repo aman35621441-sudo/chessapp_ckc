@@ -97,7 +97,7 @@ export default function PublicClubHomeScreen() {
           <StatusPill label={upcoming.status} />
           <Text style={[styles.cardTitle, { color: palette.text }]}>{upcoming.title}</Text>
           <Text style={[styles.cardSub, { color: palette.textMuted }]}>
-            {upcoming.venue} • {formatDateShort(upcoming.startDate)}
+            {upcoming.venue} • {upcoming.startDateLabel || formatDateShort(upcoming.startDateIso ?? upcoming.startDate)}
           </Text>
           <Text style={[styles.link, { color: palette.gold }]}>
             Inspect Categories & Rules →

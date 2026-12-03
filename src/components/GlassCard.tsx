@@ -48,12 +48,28 @@ export function GlassCard({
     padding: 16,
   };
 
+  const flatStyle = (StyleSheet.flatten(style) ?? {}) as ViewStyle;
+  const outerLayout: ViewStyle = {
+    ...(flatStyle.flex !== undefined ? { flex: flatStyle.flex } : {}),
+    ...(flatStyle.flexGrow !== undefined ? { flexGrow: flatStyle.flexGrow } : {}),
+    ...(flatStyle.flexShrink !== undefined ? { flexShrink: flatStyle.flexShrink } : {}),
+    ...(flatStyle.width !== undefined ? { width: flatStyle.width } : {}),
+    ...(flatStyle.minWidth !== undefined ? { minWidth: flatStyle.minWidth } : {}),
+    ...(flatStyle.maxWidth !== undefined ? { maxWidth: flatStyle.maxWidth } : {}),
+    ...(flatStyle.alignSelf !== undefined ? { alignSelf: flatStyle.alignSelf } : {}),
+  };
+
+  const innerFill: ViewStyle | undefined =
+    outerLayout.width !== undefined || outerLayout.flex !== undefined
+      ? { width: '100%' }
+      : undefined;
+
   if (!onPress) {
     return <View style={[cardStyle, styles.shadow, style]}>{children}</View>;
   }
 
   return (
-    <Animated.View style={animatedStyle}>
+    <Animated.View style={[animatedStyle, outerLayout]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
@@ -69,7 +85,7 @@ export function GlassCard({
           Haptics.selectionAsync().catch(() => undefined);
           onPress();
         }}
-        style={[cardStyle, styles.shadow, style]}
+        style={[cardStyle, styles.shadow, style, innerFill]}
       >
         {children}
       </Pressable>

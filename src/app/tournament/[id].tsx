@@ -41,7 +41,7 @@ export default function TournamentDetailScreen() {
     );
   }
 
-  const countdown = getCountdownParts(tournament.startDate);
+  const countdown = getCountdownParts(tournament.startDateIso ?? tournament.startDate);
   const canRegister = ['open', 'upcoming', 'registration_open', 'active'].includes(
     (tournament.status || '').toLowerCase(),
   );
@@ -65,16 +65,22 @@ export default function TournamentDetailScreen() {
         </View>
 
         <Text style={[styles.title, { color: palette.text }]}>{tournament.title}</Text>
-        {tournament.subtitle ? (
-          <Text style={[styles.sub, { color: palette.gold }]}>{tournament.subtitle}</Text>
+        {tournament.subtitle || tournament.seasonLabel ? (
+          <Text style={[styles.sub, { color: palette.gold }]}>
+            {tournament.subtitle || tournament.seasonLabel}
+          </Text>
         ) : null}
 
         <Text style={[styles.meta, { color: palette.textMuted }]}>
           Venue: {tournament.venue}
           {tournament.city ? `, ${tournament.city}` : ''}
-          {'\n'}Date: {formatDateShort(tournament.startDate)}
+          {'\n'}Date: {tournament.startDateLabel || formatDateShort(tournament.startDateIso ?? tournament.startDate)}
           {tournament.timeControl ? ` • Time Control: ${tournament.timeControl}` : ''}
-          {tournament.totalRounds ? ` • ${tournament.totalRounds} Rounds` : ''}
+          {tournament.rounds
+            ? ` • ${tournament.rounds}`
+            : tournament.totalRounds
+              ? ` • ${tournament.totalRounds} Rounds`
+              : ''}
         </Text>
 
         {tournament.description ? (
@@ -109,26 +115,34 @@ export default function TournamentDetailScreen() {
       <Text style={[styles.secHead, { color: palette.text }]}>
         Categories &amp; Entry Fees ({tournament.categories.length})
       </Text>
-      {tournament.categories.map((cat) => (
-        <GlassCard key={cat.id} style={styles.catCard}>
-          <View style={styles.catRow}>
-            <Text style={[styles.catName, { color: palette.text }]}>{cat.name}</Text>
-            <Text style={[styles.catFee, { color: palette.goldBright }]}>
-              {cat.entryFeeInr > 0 ? formatInr(cat.entryFeeInr) : 'Free'}
-            </Text>
-          </View>
-          {cat.description || cat.ageLimit || cat.prizePool ? (
-            <Text style={[styles.meta, { color: palette.textMuted }]}>
-              {[cat.ageLimit, cat.prizePool, cat.description].filter(Boolean).join(' • ')}
-            </Text>
-          ) : null}
-          {cat.maxPlayers ? (
-            <Text style={[styles.cap, { color: palette.textSubtle }]}>
-              Capacity: {cat.registeredCount ?? 0} / {cat.maxPlayers} entries
-            </Text>
-          ) : null}
-        </GlassCard>
-      ))}
+      {tournament.categories.map((cat) => {
+        const seatLimit = cat.maxSeats ?? cat.maxPlayers;
+        const prizeText = cat.categoryPrizePoolInr
+          ? `Prize Pool ${formatInr(cat.categoryPrizePoolInr)}`
+          : cat.prizePool;
+        return (
+          <GlassCard key={cat.id} style={styles.catCard}>
+            <View style={styles.catRow}>
+              <Text style={[styles.catName, { color: palette.text }]}>{cat.name}</Text>
+              <Text style={[styles.catFee, { color: palette.goldBright }]}>
+                {cat.entryFeeInr > 0 ? formatInr(cat.entryFeeInr) : 'Free'}
+              </Text>
+            </View>
+            {cat.dayLabel || cat.eligibilityNote || prizeText || cat.ageLimit ? (
+              <Text style={[styles.meta, { color: palette.textMuted }]}>
+                {[cat.dayLabel, prizeText, cat.eligibilityNote ?? cat.ageLimit]
+                  .filter(Boolean)
+                  .join(' • ')}
+              </Text>
+            ) : null}
+            {seatLimit ? (
+              <Text style={[styles.cap, { color: palette.textSubtle }]}>
+                Capacity: {cat.registeredCount ?? 0} / {seatLimit} entries
+              </Text>
+            ) : null}
+          </GlassCard>
+        );
+      })}
     </ScreenShell>
   );
 }
