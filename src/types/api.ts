@@ -462,3 +462,41 @@ export interface AuditLogEntry {
   details?: string | null;
   createdAtIso: string;
 }
+
+export interface AppControlConfig {
+  heroBadge: string;
+  heroTitle: string;
+  heroSubtitle: string;
+  tagline: string;
+  announcementBannerEnabled: boolean;
+  announcementBannerText: string;
+  announcementBannerTone: 'gold' | 'info' | 'warning';
+  allowGuestMode: boolean;
+  allowNewRegistrations: boolean;
+  allowTournamentRegistration: boolean;
+  enableAcademy: boolean;
+  enableLivePairings: boolean;
+  enableDigitalWallet: boolean;
+  enableLichessTools: boolean;
+  enableStaffWorkspace: boolean;
+  enableQrCheckInScanner: boolean;
+  enableBlogAndArticles: boolean;
+  allowCoupons: boolean;
+  requireBiometricForStaff: boolean;
+  readOnlyMode: boolean;
+  readOnlyMessage: string;
+  defaultThemeMode: 'system' | 'dark' | 'light';
+  allowPaymentGateways: {
+    razorpay: boolean;
+    cashfree: boolean;
+    phonepe: boolean;
+    payu: boolean;
+  };
+  supportEmail: string;
+  supportPhone: string;
+  whatsappInviteUrl: string;
+  instagramHandle: string;
+  officialWebsiteUrl: string;
+  updatedAt: string | null;
+  updatedBy: string | null;
+}

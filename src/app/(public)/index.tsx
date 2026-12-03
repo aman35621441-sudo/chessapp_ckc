@@ -12,12 +12,14 @@ import { SpringButton } from '@/components/SpringButton';
 import { StatusPill } from '@/components/StatusPill';
 import { usePublicTournaments } from '@/hooks/usePortalData';
 import { ckcApi } from '@/services/apiClient';
+import { useAppControlStore } from '@/state/appControlStore';
 import { useTheme } from '@/theme/ThemeProvider';
 import { formatDateShort } from '@/utils/format';
 
 export default function PublicClubHomeScreen() {
   const { palette } = useTheme();
   const router = useRouter();
+  const control = useAppControlStore((s) => s.control);
   const { data: tournaments = [], refetch: refetchTournaments, isRefetching } =
     usePublicTournaments();
 
@@ -61,13 +63,29 @@ export default function PublicClubHomeScreen() {
 
       <OfflineBanner onRetry={() => refetchTournaments()} />
 
+      {control.announcementBannerEnabled && control.announcementBannerText ? (
+        <GlassCard
+          goldBorder={control.announcementBannerTone === 'gold'}
+          style={{
+            backgroundColor:
+              control.announcementBannerTone === 'warning'
+                ? palette.warningSoft
+                : palette.goldSoft,
+          }}
+        >
+          <Text style={[styles.heroSub, { color: palette.text, fontWeight: '700' }]}>
+            {control.announcementBannerText}
+          </Text>
+        </GlassCard>
+      ) : null}
+
       <GlassCard goldBorder style={styles.hero}>
-        <StatusPill label="Guest Preview Mode" tone="gold" />
+        <StatusPill label={control.heroBadge || 'Guest Preview Mode'} tone="gold" />
         <Text style={[styles.heroTitle, { color: palette.text }]}>
-          Competitive Over-The-Board Chess, Engineered Cleanly
+          {control.heroTitle}
         </Text>
         <Text style={[styles.heroSub, { color: palette.textMuted }]}>
-          Explore upcoming tournaments, official club rankings, and verify CKC IDs or certificates without signing in.
+          {control.heroSubtitle}
         </Text>
         <View style={styles.heroBtns}>
           <View style={styles.btnHalf}>
@@ -76,13 +94,15 @@ export default function PublicClubHomeScreen() {
               onPress={() => router.push('/auth/sign-in')}
             />
           </View>
-          <View style={styles.btnHalf}>
-            <SpringButton
-              title="Create ID"
-              variant="burgundy"
-              onPress={() => router.push('/auth/sign-up')}
-            />
-          </View>
+          {control.allowNewRegistrations && !control.readOnlyMode ? (
+            <View style={styles.btnHalf}>
+              <SpringButton
+                title="Create ID"
+                variant="burgundy"
+                onPress={() => router.push('/auth/sign-up')}
+              />
+            </View>
+          ) : null}
         </View>
       </GlassCard>
 

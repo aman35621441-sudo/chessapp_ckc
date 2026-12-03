@@ -3,19 +3,21 @@ import React from 'react';
 
 import { FloatingTabBar, type FloatingTabConfig } from '@/components/FloatingTabBar';
 import { isStaffUser } from '@/permissions/rbac';
+import { useAppControlStore } from '@/state/appControlStore';
 import { useAuthStore } from '@/state/authStore';
 import { useI18n } from '@/utils/i18n';
 
 export default function StaffTabsLayout() {
   const user = useAuthStore((s) => s.user);
   const isBootstrapping = useAuthStore((s) => s.isBootstrapping);
+  const enableStaffWorkspace = useAppControlStore((s) => s.control.enableStaffWorkspace);
   const { t } = useI18n();
 
   if (!isBootstrapping && !user) {
     return <Redirect href="/auth/welcome" />;
   }
 
-  if (!isBootstrapping && user && !isStaffUser(user)) {
+  if (!isBootstrapping && user && (!isStaffUser(user) || !enableStaffWorkspace)) {
     return <Redirect href="/(player)" />;
   }
 

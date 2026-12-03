@@ -24,6 +24,7 @@ import {
   saveSafeLocalDraft,
 } from '@/services/offlineCache';
 import { useAppActivityStore } from '@/state/appActivityStore';
+import { useAppControlStore } from '@/state/appControlStore';
 import { useAuthStore } from '@/state/authStore';
 import { useTheme } from '@/theme/ThemeProvider';
 import type {
@@ -44,6 +45,8 @@ const GATEWAYS: { id: PaymentGateway; label: string }[] = [
 export default function TournamentRegistrationScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { palette } = useTheme();
+  const control = useAppControlStore((s) => s.control);
+  const enabledGateways = GATEWAYS.filter((gw) => control.allowPaymentGateways[gw.id]);
   const router = useRouter();
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
@@ -279,6 +282,24 @@ export default function TournamentRegistrationScreen() {
     }
   };
 
+  if (control.readOnlyMode || !control.allowTournamentRegistration) {
+    return (
+      <ScreenShell showBack title="Tournament Registration">
+        <GlassCard goldBorder style={styles.card}>
+          <StatusPill label="Registration Paused" tone="warning" />
+          <Text style={[styles.title, { color: palette.text }]}>
+            {tournament?.title ?? 'Tournament Entry'}
+          </Text>
+          <Text style={[styles.meta, { color: palette.textMuted }]}>
+            {control.readOnlyMode
+              ? control.readOnlyMessage
+              : 'Mobile tournament registrations are temporarily paused by Chess Knight Club administration.'}
+          </Text>
+        </GlassCard>
+      </ScreenShell>
+    );
+  }
+
   if (createdRegistration) {
     return (
       <ScreenShell showBack title="Registration Created">
@@ -422,20 +443,22 @@ export default function TournamentRegistrationScreen() {
             2. Review Fee, Coupon &amp; Submit
           </Text>
 
-          <View style={styles.couponRow}>
-            <View style={styles.flex}>
-              <FormField
-                label="Coupon Code (Optional)"
-                autoCapitalize="characters"
-                value={couponCode}
-                onChangeText={(v) => {
-                  setCouponCode(v);
-                  setHasEditedSinceMount(true);
-                }}
-              />
+          {control.allowCoupons ? (
+            <View style={styles.couponRow}>
+              <View style={styles.flex}>
+                <FormField
+                  label="Coupon Code (Optional)"
+                  autoCapitalize="characters"
+                  value={couponCode}
+                  onChangeText={(v) => {
+                    setCouponCode(v);
+                    setHasEditedSinceMount(true);
+                  }}
+                />
+              </View>
+              <SpringButton title="Apply" variant="outline" onPress={handleApplyCoupon} />
             </View>
-            <SpringButton title="Apply" variant="outline" onPress={handleApplyCoupon} />
-          </View>
+          ) : null}
 
           <View style={[styles.feeSummary, { borderColor: palette.borderGold }]}>
             <Text style={[styles.meta, { color: palette.textMuted }]}>
@@ -451,7 +474,7 @@ export default function TournamentRegistrationScreen() {
             Preferred Payment Gateway
           </Text>
           <View style={styles.gwRow}>
-            {GATEWAYS.map((gw) => {
+            {(enabledGateways.length > 0 ? enabledGateways : GATEWAYS).map((gw) => {
               const active = gateway === gw.id;
               return (
                 <Pressable

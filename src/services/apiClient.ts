@@ -181,6 +181,8 @@ export const ckcApi = {
   getHealth: () => apiRequest<ApiHealthResponse>('/api/health'),
   getSiteConfig: () => apiRequest<{ config: SiteCmsConfig }>('/api/site-config'),
   getDowntime: () => apiRequest<{ downtime: DowntimeState | null }>('/api/downtime'),
+  getAppControl: () =>
+    apiRequest<{ control: import('@/types/api').AppControlConfig }>('/api/app/control'),
   getTournaments: () => apiRequest<{ tournaments: ManagedTournament[] }>('/api/tournaments'),
   getTournamentResults: (tournamentId: string) =>
     apiRequest<{ results: TournamentResultRecord[] }>(

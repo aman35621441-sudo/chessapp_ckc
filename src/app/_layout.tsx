@@ -22,6 +22,7 @@ import { GlassCard } from '@/components/GlassCard';
 import { SpringButton } from '@/components/SpringButton';
 import { UpdatePromptModal } from '@/components/UpdatePromptModal';
 import { configureNotificationChannel } from '@/services/notifications';
+import { useAppControlStore } from '@/state/appControlStore';
 import { useAuthStore } from '@/state/authStore';
 import { useUpdateStore } from '@/state/updateStore';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
@@ -50,14 +51,19 @@ function RootNavigator() {
   const user = useAuthStore((s) => s.user);
   const hydrateMeta = useUpdateStore((s) => s.hydrateMeta);
   const checkNow = useUpdateStore((s) => s.checkNow);
+  const hydrateControl = useAppControlStore((s) => s.hydrateControl);
+  const refreshControl = useAppControlStore((s) => s.refreshControl);
 
   useEffect(() => {
     bootstrap();
     configureNotificationChannel().catch(() => undefined);
+    hydrateControl()
+      .then(() => refreshControl())
+      .catch(() => undefined);
     hydrateMeta()
       .then(() => checkNow())
       .catch(() => undefined);
-  }, [bootstrap, hydrateMeta, checkNow]);
+  }, [bootstrap, hydrateControl, refreshControl, hydrateMeta, checkNow]);
 
   useEffect(() => {
     if (!isBootstrapping) {
@@ -69,11 +75,12 @@ function RootNavigator() {
     const sub = AppState.addEventListener('change', (state: AppStateStatus) => {
       focusManager.setFocused(state === 'active');
       if (state === 'active') {
+        refreshControl().catch(() => undefined);
         checkNow().catch(() => undefined);
       }
     });
     return () => sub.remove();
-  }, [checkNow]);
+  }, [checkNow, refreshControl]);
 
   if (user && biometricLocked) {
     return (

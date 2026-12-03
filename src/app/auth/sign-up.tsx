@@ -11,6 +11,7 @@ import { SpringButton } from '@/components/SpringButton';
 import { StatusPill } from '@/components/StatusPill';
 import { ApiError, ckcApi } from '@/services/apiClient';
 import { useAppActivityStore } from '@/state/appActivityStore';
+import { useAppControlStore } from '@/state/appControlStore';
 import { useAuthStore } from '@/state/authStore';
 import { useTheme } from '@/theme/ThemeProvider';
 import { emailSchema, otpVerifySchema, signUpProfileSchema } from '@/validation/schemas';
@@ -19,6 +20,7 @@ export default function SignUpScreen() {
   const router = useRouter();
   const { palette } = useTheme();
   const setSession = useAuthStore((s) => s.setSession);
+  const control = useAppControlStore((s) => s.control);
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [loading, setLoading] = useState(false);
@@ -176,6 +178,21 @@ export default function SignUpScreen() {
       setLoading(false);
     }
   };
+
+  if (control.readOnlyMode || !control.allowNewRegistrations) {
+    return (
+      <ScreenShell showBack title="Create Player Account" subtitle="Official CKC ID Enrollment">
+        <GlassCard goldBorder>
+          <StatusPill label="Enrollment Paused" tone="warning" />
+          <Text style={[styles.errText, { color: palette.text, marginTop: 10 }]}>
+            {control.readOnlyMode
+              ? control.readOnlyMessage
+              : 'New mobile account creation is temporarily paused by Chess Knight Club administration.'}
+          </Text>
+        </GlassCard>
+      </ScreenShell>
+    );
+  }
 
   return (
     <ScreenShell
