@@ -1,0 +1,146 @@
+import {
+  focusManager,
+  QueryClient,
+  QueryClientProvider,
+} from '@tanstack/react-query';
+import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import React, { useEffect } from 'react';
+import {
+  AppState,
+  AppStateStatus,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { CkcLogoHeader } from '@/components/CkcLogoHeader';
+import { GlassCard } from '@/components/GlassCard';
+import { SpringButton } from '@/components/SpringButton';
+import { configureNotificationChannel } from '@/services/notifications';
+import { useAuthStore } from '@/state/authStore';
+import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
+import { I18nProvider } from '@/utils/i18n';
+
+SplashScreen.preventAutoHideAsync().catch(() => undefined);
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 30_000,
+      gcTime: 1000 * 60 * 30,
+      retry: 1,
+      refetchOnReconnect: true,
+    },
+  },
+});
+
+function RootNavigator() {
+  const { palette, isDark } = useTheme();
+  const isBootstrapping = useAuthStore((s) => s.isBootstrapping);
+  const bootstrap = useAuthStore((s) => s.bootstrap);
+  const biometricLocked = useAuthStore((s) => s.biometricLocked);
+  const unlockWithBiometrics = useAuthStore((s) => s.unlockWithBiometrics);
+  const signOut = useAuthStore((s) => s.signOut);
+  const user = useAuthStore((s) => s.user);
+
+  useEffect(() => {
+    bootstrap();
+    configureNotificationChannel().catch(() => undefined);
+  }, [bootstrap]);
+
+  useEffect(() => {
+    if (!isBootstrapping) {
+      SplashScreen.hideAsync().catch(() => undefined);
+    }
+  }, [isBootstrapping]);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state: AppStateStatus) => {
+      focusManager.setFocused(state === 'active');
+    });
+    return () => sub.remove();
+  }, []);
+
+  if (user && biometricLocked) {
+    return (
+      <View
+        style={[
+          styles.lockScreen,
+          { backgroundColor: palette.bg },
+        ]}
+      >
+        <StatusBar style={isDark ? 'light' : 'dark'} />
+        <GlassCard goldBorder style={styles.lockCard}>
+          <CkcLogoHeader size="lg" subtitle="Biometric Protection Active" />
+          <Text style={[styles.lockDesc, { color: palette.textMuted }]}>
+            Verify your fingerprint or Face ID to open your Chess Knight Club workspace.
+          </Text>
+          <SpringButton
+            title="Unlock CKC Workspace"
+            onPress={() => {
+              unlockWithBiometrics();
+            }}
+          />
+          <SpringButton
+            title="Sign Out"
+            variant="ghost"
+            onPress={() => {
+              signOut();
+            }}
+          />
+        </GlassCard>
+      </View>
+    );
+  }
+
+  return (
+    <>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: palette.bg },
+          animation: 'fade_from_bottom',
+        }}
+      />
+    </>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <GestureHandlerRootView style={styles.flex}>
+      <SafeAreaProvider>
+        <QueryClientProvider client={queryClient}>
+          <ThemeProvider>
+            <I18nProvider>
+              <RootNavigator />
+            </I18nProvider>
+          </ThemeProvider>
+        </QueryClientProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: {
+    flex: 1,
+  },
+  lockScreen: {
+    flex: 1,
+    justifyContent: 'center',
+    padding: 22,
+  },
+  lockCard: {
+    gap: 16,
+  },
+  lockDesc: {
+    fontSize: 14,
+    lineHeight: 20,
+  },
+});

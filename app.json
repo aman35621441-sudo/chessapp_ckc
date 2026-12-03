@@ -1,0 +1,74 @@
+{
+  "expo": {
+    "name": "Chess Knight Club",
+    "slug": "chess-knight-club",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "ckc",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "in.chessknightclub.app",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Chess Knight Club uses your camera to scan player tournament entry pass QR codes and capture player profile documents.",
+        "NSFaceIDUsageDescription": "Use Face ID to quickly unlock your Chess Knight Club account and digital entry wallet.",
+        "NSPhotoLibraryUsageDescription": "Choose a player profile photograph from your photo library."
+      }
+    },
+    "android": {
+      "package": "in.chessknightclub.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#09090B"
+      },
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.VIBRATE"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/icon.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#09090B"
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow Chess Knight Club to scan tournament entry pass QR codes and capture verification photos."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#C8A45D"
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow Chess Knight Club to unlock your digital membership pass securely."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "apiBaseUrl": "https://www.chessknightclub.in",
+      "websiteUrl": "https://www.chessknightclub.in",
+      "supportEmail": "business@chessknightclub.in",
+      "instagramHandle": "@chessknightclub"
+    }
+  }
+}

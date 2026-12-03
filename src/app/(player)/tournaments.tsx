@@ -1,0 +1,248 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import React, { useMemo, useState } from 'react';
+import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { GlassCard } from '@/components/GlassCard';
+import { OfflineBanner } from '@/components/OfflineBanner';
+import { ScreenShell } from '@/components/ScreenShell';
+import { SkeletonBlock } from '@/components/SkeletonBlock';
+import { StatusPill } from '@/components/StatusPill';
+import { usePlayerPortal, usePublicTournaments } from '@/hooks/usePortalData';
+import { useTheme } from '@/theme/ThemeProvider';
+import { formatDateShort, formatInr } from '@/utils/format';
+
+type StatusFilter = 'all' | 'open' | 'live' | 'completed';
+
+export default function PlayerTournamentsScreen() {
+  const { palette } = useTheme();
+  const router = useRouter();
+  const { data: tournaments = [], isLoading, refetch, isRefetching } = usePublicTournaments();
+  const { data: portal } = usePlayerPortal();
+
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<StatusFilter>('all');
+
+  const registeredMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const reg of portal?.registrations ?? []) {
+      map.set(reg.tournamentId, reg.registrationStatus);
+    }
+    return map;
+  }, [portal?.registrations]);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return tournaments.filter((t) => {
+      if (t.isArchived) return false;
+      const st = (t.status || '').toLowerCase();
+      if (filter === 'open' && !['open', 'upcoming', 'registration_open'].includes(st)) {
+        return false;
+      }
+      if (filter === 'live' && !['live', 'ongoing', 'active'].includes(st)) {
+        return false;
+      }
+      if (filter === 'completed' && st !== 'completed') {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        t.title.toLowerCase().includes(q) ||
+        t.venue.toLowerCase().includes(q) ||
+        (t.city ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [tournaments, query, filter]);
+
+  return (
+    <ScreenShell
+      title="Tournaments"
+      subtitle="Official CKC Rated & Club Events"
+      refreshing={isRefetching}
+      onRefresh={() => refetch()}
+      bottomPadding={104}
+    >
+      <OfflineBanner onRetry={() => refetch()} />
+
+      <View
+        style={[
+          styles.searchBox,
+          { backgroundColor: palette.surface, borderColor: palette.border },
+        ]}
+      >
+        <Ionicons name="search-outline" size={18} color={palette.textMuted} />
+        <TextInput
+          placeholder="Search tournament, venue, city..."
+          placeholderTextColor={palette.textSubtle}
+          value={query}
+          onChangeText={setQuery}
+          style={[styles.searchInput, { color: palette.text }]}
+        />
+      </View>
+
+      <View style={styles.filterRow}>
+        {(['all', 'open', 'live', 'completed'] as StatusFilter[]).map((key) => {
+          const active = filter === key;
+          return (
+            <Pressable
+              key={key}
+              onPress={() => setFilter(key)}
+              style={[
+                styles.chip,
+                {
+                  backgroundColor: active ? palette.goldSoft : palette.surface,
+                  borderColor: active ? palette.borderGold : palette.border,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.chipText,
+                  { color: active ? palette.goldBright : palette.textMuted },
+                ]}
+              >
+                {key.toUpperCase()}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {isLoading ? (
+        <View style={styles.skeletonList}>
+          <SkeletonBlock height={150} />
+          <SkeletonBlock height={150} />
+        </View>
+      ) : filtered.length === 0 ? (
+        <GlassCard>
+          <Text style={[styles.emptyText, { color: palette.textMuted }]}>
+            No tournaments match this filter right now.
+          </Text>
+        </GlassCard>
+      ) : (
+        filtered.map((item) => {
+          const regStatus = registeredMap.get(item.id);
+          const minFee =
+            item.categories.length > 0
+              ? Math.min(...item.categories.map((c) => c.entryFeeInr ?? 0))
+              : (item.entryFeeInr ?? 0);
+
+          return (
+            <GlassCard
+              key={item.id}
+              goldBorder={Boolean(regStatus)}
+              onPress={() =>
+                router.push({ pathname: '/tournament/[id]', params: { id: item.id } })
+              }
+              style={styles.card}
+            >
+              {item.posterUrl ? (
+                <Image
+                  source={{ uri: item.posterUrl }}
+                  style={styles.poster}
+                  resizeMode="cover"
+                />
+              ) : null}
+
+              <View style={styles.badges}>
+                <StatusPill label={item.status} />
+                {regStatus ? (
+                  <StatusPill label={`Entry: ${regStatus}`} tone="success" />
+                ) : null}
+              </View>
+
+              <Text style={[styles.title, { color: palette.text }]}>{item.title}</Text>
+              <Text style={[styles.meta, { color: palette.textMuted }]}>
+                {item.venue} • {formatDateShort(item.startDate)}
+              </Text>
+
+              <View style={styles.bottomRow}>
+                <Text style={[styles.fee, { color: palette.goldBright }]}>
+                  {minFee > 0 ? `From ${formatInr(minFee)}` : 'Free Entry'}
+                </Text>
+                <Text style={[styles.catCount, { color: palette.textMuted }]}>
+                  {item.categories.length} Categories →
+                </Text>
+              </View>
+            </GlassCard>
+          );
+        })
+      )}
+    </ScreenShell>
+  );
+}
+
+const styles = StyleSheet.create({
+  searchBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 14,
+    height: 46,
+    borderRadius: 14,
+    borderWidth: 1,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 14.5,
+  },
+  filterRow: {
+    flexDirection: 'row',
+    gap: 8,
+    flexWrap: 'wrap',
+  },
+  chip: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  chipText: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.7,
+  },
+  skeletonList: {
+    gap: 12,
+  },
+  emptyText: {
+    textAlign: 'center',
+    paddingVertical: 14,
+    fontSize: 13.5,
+  },
+  card: {
+    gap: 8,
+  },
+  poster: {
+    width: '100%',
+    height: 146,
+    borderRadius: 14,
+    marginBottom: 4,
+  },
+  badges: {
+    flexDirection: 'row',
+    gap: 8,
+    flexWrap: 'wrap',
+  },
+  title: {
+    fontSize: 17.5,
+    fontWeight: '800',
+  },
+  meta: {
+    fontSize: 13,
+  },
+  bottomRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  fee: {
+    fontSize: 14.5,
+    fontWeight: '800',
+  },
+  catCount: {
+    fontSize: 12.5,
+    fontWeight: '700',
+  },
+});
