@@ -19,7 +19,7 @@ import Animated, {
 
 import { useTheme } from '@/theme/ThemeProvider';
 
-export type SpringButtonVariant = 'primary' | 'burgundy' | 'outline' | 'ghost';
+export type SpringButtonVariant = 'primary' | 'gold' | 'burgundy' | 'outline' | 'ghost';
 
 interface SpringButtonProps {
   title: string;
@@ -62,15 +62,17 @@ export function SpringButton({
   };
 
   const textColor =
-    variant === 'primary'
-      ? palette.mode === 'light'
-        ? '#FFFFFF'
-        : '#171717'
-      : variant === 'burgundy'
-        ? '#F5EFE3'
-        : variant === 'outline'
-          ? palette.text
-          : palette.gold;
+    variant === 'gold'
+      ? '#171717'
+      : variant === 'primary'
+        ? palette.mode === 'light'
+          ? '#FFFFFF'
+          : '#171717'
+        : variant === 'burgundy'
+          ? '#F5EFE3'
+          : variant === 'outline'
+            ? palette.text
+            : palette.gold;
 
   const content = (
     <View style={styles.inner}>
@@ -104,7 +106,16 @@ export function SpringButton({
         onPress={handlePress}
         style={styles.pressable}
       >
-        {variant === 'primary' ? (
+        {variant === 'gold' ? (
+          <LinearGradient
+            colors={['#DFBE7D', '#C8A45D']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.gradientBox}
+          >
+            {content}
+          </LinearGradient>
+        ) : variant === 'primary' ? (
           <LinearGradient
             colors={palette.goldGradient}
             start={{ x: 0, y: 0 }}

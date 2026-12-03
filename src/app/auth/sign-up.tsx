@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
@@ -15,6 +16,8 @@ import { useAppControlStore } from '@/state/appControlStore';
 import { useAuthStore } from '@/state/authStore';
 import { useTheme } from '@/theme/ThemeProvider';
 import { emailSchema, otpVerifySchema, signUpProfileSchema } from '@/validation/schemas';
+
+const SIGNUP_DRAFT_KEY = 'ckc.signup.draft.v1';
 
 export default function SignUpScreen() {
   const router = useRouter();
@@ -50,6 +53,67 @@ export default function SignUpScreen() {
 
   // Step 3: Celebratory issued CKC ID
   const [createdCkcId, setCreatedCkcId] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    AsyncStorage.getItem(SIGNUP_DRAFT_KEY)
+      .then((raw) => {
+        if (!active || !raw) return;
+        const saved = JSON.parse(raw) as Record<string, unknown>;
+        if (typeof saved.email === 'string') setEmail(saved.email);
+        if (typeof saved.verificationToken === 'string' && saved.verificationToken) {
+          setVerificationToken(saved.verificationToken);
+          setStep(2);
+        }
+        if (typeof saved.firstName === 'string') setFirstName(saved.firstName);
+        if (typeof saved.lastName === 'string') setLastName(saved.lastName);
+        if (typeof saved.fatherName === 'string') setFatherName(saved.fatherName);
+        if (typeof saved.motherName === 'string') setMotherName(saved.motherName);
+        if (typeof saved.dateOfBirth === 'string') setDateOfBirth(saved.dateOfBirth);
+        if (typeof saved.district === 'string') setDistrict(saved.district);
+        if (typeof saved.stateName === 'string') setStateName(saved.stateName);
+        if (typeof saved.address === 'string') setAddress(saved.address);
+        if (typeof saved.phone === 'string') setPhone(saved.phone);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (step === 3) return;
+    if (!email && !verificationToken && !firstName) return;
+    AsyncStorage.setItem(
+      SIGNUP_DRAFT_KEY,
+      JSON.stringify({
+        email,
+        verificationToken,
+        firstName,
+        lastName,
+        fatherName,
+        motherName,
+        dateOfBirth,
+        district,
+        stateName,
+        address,
+        phone,
+      }),
+    ).catch(() => undefined);
+  }, [
+    step,
+    email,
+    verificationToken,
+    firstName,
+    lastName,
+    fatherName,
+    motherName,
+    dateOfBirth,
+    district,
+    stateName,
+    address,
+    phone,
+  ]);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -118,16 +182,22 @@ export default function SignUpScreen() {
       mediaTypes: ['images'],
       allowsEditing: true,
       aspect: [1, 1],
-      quality: 0.5,
+      quality: 0.35,
+      exif: false,
       base64: true,
     });
     if (!result.canceled && result.assets[0]?.base64) {
+      if (result.assets[0].base64.length > 650_000) {
+        setErrorMsg('Selected photo is too large. Please choose a smaller portrait image.');
+        return;
+      }
       const mime = result.assets[0].mimeType || 'image/jpeg';
       setPhotoDataUrl(`data:${mime};base64,${result.assets[0].base64}`);
     }
   };
 
   const handleRegister = async () => {
+    if (loading) return;
     setErrorMsg(null);
     const parsed = signUpProfileSchema.safeParse({
       firstName,
@@ -168,11 +238,16 @@ export default function SignUpScreen() {
         playerPhotoDataUrl: photoDataUrl,
       });
 
+      await AsyncStorage.removeItem(SIGNUP_DRAFT_KEY).catch(() => undefined);
       await setSession(res.token, res.user, 'player');
       setCreatedCkcId(res.user.ckcPlayerId ?? 'ALLOCATED');
       setStep(3);
     } catch (err) {
-      setErrorMsg(err instanceof ApiError ? err.message : 'Registration failed.');
+      setErrorMsg(
+        err instanceof ApiError
+          ? err.message
+          : 'Registration could not complete. Your verified email & details are saved — tap Issue My CKC Player ID to retry.',
+      );
     } finally {
       useAppActivityStore.getState().endOperation('player_signup');
       setLoading(false);

@@ -1,6 +1,6 @@
 {
   "name": "chess-knight-club-mobile",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "main": "expo-router/entry",
   "scripts": {
@@ -19,6 +19,7 @@
     "@tanstack/react-query": "^5.90.0",
     "expo": "~58.1.0",
     "expo-application": "~58.1.2",
+    "expo-av": "^16.0.8",
     "expo-blur": "~58.0.0",
     "expo-brightness": "~58.0.3",
     "expo-camera": "~58.0.14",

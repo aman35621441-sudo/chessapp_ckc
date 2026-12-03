@@ -14,7 +14,7 @@ export default function StaffTabsLayout() {
   const { t } = useI18n();
 
   if (!isBootstrapping && !user) {
-    return <Redirect href="/auth/welcome" />;
+    return <Redirect href="/auth/sign-in" />;
   }
 
   if (!isBootstrapping && user && (!isStaffUser(user) || !enableStaffWorkspace)) {

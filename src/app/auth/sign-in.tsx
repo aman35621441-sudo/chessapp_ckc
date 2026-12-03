@@ -1,12 +1,20 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CkcLogoHeader } from '@/components/CkcLogoHeader';
-import { FormField } from '@/components/FormField';
-import { GlassCard } from '@/components/GlassCard';
-import { ScreenShell } from '@/components/ScreenShell';
 import { SpringButton } from '@/components/SpringButton';
 import { isStaffUser } from '@/permissions/rbac';
 import { ApiError, ckcApi } from '@/services/apiClient';
@@ -14,15 +22,17 @@ import { useAuthStore } from '@/state/authStore';
 import { useTheme } from '@/theme/ThemeProvider';
 import { signInSchema } from '@/validation/schemas';
 
+const CKC_LOGO = require('../../../assets/branding/ckc-logo.jpg');
+
 export default function SignInScreen() {
-  const { mode } = useLocalSearchParams<{ mode?: string }>();
-  const isStaffRequested = mode === 'staff';
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { palette } = useTheme();
   const setSession = useAuthStore((s) => s.setSession);
 
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorText, setErrorText] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{
@@ -31,6 +41,7 @@ export default function SignInScreen() {
   }>({});
 
   const handleSubmit = async () => {
+    if (submitting) return;
     setErrorText(null);
     const parsed = signInSchema.safeParse({ identifier, password });
     if (!parsed.success) {
@@ -46,16 +57,7 @@ export default function SignInScreen() {
 
     try {
       const res = await ckcApi.login(parsed.data.identifier, parsed.data.password);
-      const staffCapable = isStaffUser(res.user);
-      const targetWorkspace =
-        isStaffRequested && staffCapable
-          ? 'staff'
-          : isStaffRequested && !staffCapable
-            ? 'player'
-            : staffCapable
-              ? 'staff'
-              : 'player';
-
+      const targetWorkspace = isStaffUser(res.user) ? 'staff' : 'player';
       await setSession(res.token, res.user, targetWorkspace);
 
       if (targetWorkspace === 'staff') {
@@ -67,7 +69,7 @@ export default function SignInScreen() {
       if (err instanceof ApiError) {
         setErrorText(err.message);
       } else {
-        setErrorText('Unable to sign in. Please verify your credentials and try again.');
+        setErrorText('Unable to sign in. Check your credentials and try again.');
       }
     } finally {
       setSubmitting(false);
@@ -75,121 +77,258 @@ export default function SignInScreen() {
   };
 
   return (
-    <ScreenShell
-      showBack
-      title={isStaffRequested ? 'Staff & Official Login' : 'Sign In to CKC'}
-      subtitle={
-        isStaffRequested
-          ? 'Server-verified role & panel access'
-          : 'Player ID, Entry Passes & Live Pairings'
-      }
+    <LinearGradient
+      colors={['#09090B', '#181012', '#09090B']}
+      style={styles.flex}
     >
-      <GlassCard goldBorder style={styles.brandCard}>
-        <CkcLogoHeader size="sm" />
-        <Text style={[styles.securityNote, { color: palette.textMuted }]}>
-          Sessions use encrypted device storage and server-enforced CKC permissions.
-        </Text>
-      </GlassCard>
-
-      <GlassCard style={styles.formCard}>
-        <FormField
-          label="Email Address or Username"
-          leftIcon="person-outline"
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="email-address"
-          placeholder="you@example.com or ckc username"
-          value={identifier}
-          onChangeText={setIdentifier}
-          error={fieldErrors.identifier}
-          editable={!submitting}
-        />
-
-        <FormField
-          label="Password"
-          leftIcon="lock-closed-outline"
-          isPassword
-          placeholder="Enter your password"
-          value={password}
-          onChangeText={setPassword}
-          error={fieldErrors.password}
-          editable={!submitting}
-        />
-
-        {errorText ? (
-          <View
-            style={[
-              styles.errorBanner,
-              {
-                backgroundColor: palette.dangerSoft,
-                borderColor: `${palette.danger}55`,
-              },
-            ]}
-          >
-            <Ionicons name="alert-circle-outline" size={18} color={palette.danger} />
-            <Text style={[styles.errorBannerText, { color: palette.danger }]}>
-              {errorText}
-            </Text>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView
+          contentContainerStyle={[
+            styles.scroll,
+            {
+              paddingTop: insets.top + 36,
+              paddingBottom: insets.bottom + 28,
+            },
+          ]}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Original CKC Logo */}
+          <View style={styles.logoWrap}>
+            <View style={styles.logoFrame}>
+              <Image source={CKC_LOGO} style={styles.logo} resizeMode="contain" />
+            </View>
+            <Text style={styles.wordmark}>CHESS KNIGHT CLUB</Text>
           </View>
-        ) : null}
 
-        <SpringButton
-          title={isStaffRequested ? 'Sign In to Operations Desk' : 'Sign In'}
-          loading={submitting}
-          onPress={handleSubmit}
-        />
+          {/* Minimal Unified Auth Form */}
+          <View style={styles.form}>
+            <View style={styles.fieldGroup}>
+              <Text style={styles.label}>Username or Email</Text>
+              <View
+                style={[
+                  styles.inputWrap,
+                  fieldErrors.identifier && styles.inputWrapErr,
+                ]}
+              >
+                <Ionicons name="person-outline" size={18} color="#A1A1AA" />
+                <TextInput
+                  value={identifier}
+                  onChangeText={setIdentifier}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  keyboardType="email-address"
+                  placeholder="you@example.com or username"
+                  placeholderTextColor="#71717A"
+                  editable={!submitting}
+                  returnKeyType="next"
+                  style={styles.input}
+                />
+              </View>
+              {fieldErrors.identifier ? (
+                <Text style={styles.fieldErr}>{fieldErrors.identifier}</Text>
+              ) : null}
+            </View>
 
-        <View style={styles.bottomLinks}>
-          <Pressable onPress={() => router.push('/auth/forgot-password')}>
-            <Text style={[styles.linkText, { color: palette.gold }]}>
-              Forgot Password?
-            </Text>
-          </Pressable>
-          <Pressable onPress={() => router.push('/auth/sign-up')}>
-            <Text style={[styles.linkText, { color: palette.textMuted }]}>
-              New Player? <Text style={{ color: palette.gold }}>Create Account</Text>
-            </Text>
-          </Pressable>
-        </View>
-      </GlassCard>
-    </ScreenShell>
+            <View style={styles.fieldGroup}>
+              <Text style={styles.label}>Password</Text>
+              <View
+                style={[
+                  styles.inputWrap,
+                  fieldErrors.password && styles.inputWrapErr,
+                ]}
+              >
+                <Ionicons name="lock-closed-outline" size={18} color="#A1A1AA" />
+                <TextInput
+                  value={password}
+                  onChangeText={setPassword}
+                  secureTextEntry={!showPassword}
+                  autoCapitalize="none"
+                  placeholder="Enter password"
+                  placeholderTextColor="#71717A"
+                  editable={!submitting}
+                  returnKeyType="done"
+                  onSubmitEditing={handleSubmit}
+                  style={styles.input}
+                />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+                  onPress={() => setShowPassword((v) => !v)}
+                  hitSlop={10}
+                  style={styles.eyeBtn}
+                >
+                  <Ionicons
+                    name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                    size={19}
+                    color="#C8A45D"
+                  />
+                  <Text style={styles.eyeText}>{showPassword ? 'Hide' : 'Show'}</Text>
+                </Pressable>
+              </View>
+              {fieldErrors.password ? (
+                <Text style={styles.fieldErr}>{fieldErrors.password}</Text>
+              ) : null}
+            </View>
+
+            {errorText ? (
+              <View style={[styles.errBox, { borderColor: `${palette.danger}66` }]}>
+                <Ionicons name="alert-circle-outline" size={17} color="#F87171" />
+                <Text style={styles.errText}>{errorText}</Text>
+              </View>
+            ) : null}
+
+            <SpringButton
+              title="Sign In"
+              variant="gold"
+              loading={submitting}
+              onPress={handleSubmit}
+              style={styles.submitBtn}
+            />
+
+            <View style={styles.linksBlock}>
+              <Pressable onPress={() => router.push('/auth/forgot-password')}>
+                <Text style={styles.goldLink}>Forgot Password?</Text>
+              </Pressable>
+
+              <Pressable onPress={() => router.push('/auth/sign-up')}>
+                <Text style={styles.mutedLink}>
+                  Create New Account
+                </Text>
+              </Pressable>
+
+              <Pressable onPress={() => router.push('/support/contact')}>
+                <Text style={styles.subtleLink}>Contact CKC Support</Text>
+              </Pressable>
+            </View>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </LinearGradient>
   );
 }
 
 const styles = StyleSheet.create({
-  brandCard: {
-    gap: 10,
+  flex: { flex: 1 },
+  scroll: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingHorizontal: 26,
+    gap: 32,
   },
-  securityNote: {
-    fontSize: 12.5,
-    lineHeight: 18,
-  },
-  formCard: {
+  logoWrap: {
+    alignItems: 'center',
     gap: 14,
   },
-  errorBanner: {
+  logoFrame: {
+    width: 92,
+    height: 92,
+    borderRadius: 24,
+    borderWidth: 1.5,
+    borderColor: 'rgba(200, 164, 93, 0.45)',
+    backgroundColor: '#000000',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  logo: {
+    width: 82,
+    height: 82,
+  },
+  wordmark: {
+    color: '#F5EFE3',
+    fontSize: 16,
+    fontWeight: '800',
+    letterSpacing: 2.2,
+  },
+  form: {
+    gap: 16,
+  },
+  fieldGroup: {
+    gap: 7,
+  },
+  label: {
+    color: '#D4D4D8',
+    fontSize: 12.5,
+    fontWeight: '600',
+    letterSpacing: 0.3,
+    marginLeft: 4,
+  },
+  inputWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 52,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.14)',
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    paddingHorizontal: 14,
+  },
+  inputWrapErr: {
+    borderColor: '#F87171',
+  },
+  input: {
+    flex: 1,
+    color: '#FFFFFF',
+    fontSize: 15,
+    paddingVertical: 12,
+  },
+  eyeBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingLeft: 6,
+  },
+  eyeText: {
+    color: '#C8A45D',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  fieldErr: {
+    color: '#F87171',
+    fontSize: 12,
+    marginLeft: 4,
+  },
+  errBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     padding: 12,
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
+    backgroundColor: 'rgba(248, 113, 113, 0.12)',
   },
-  errorBannerText: {
+  errText: {
+    color: '#FCA5A5',
     fontSize: 13,
     fontWeight: '600',
     flex: 1,
   },
-  bottomLinks: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 10,
-    marginTop: 4,
+  submitBtn: {
+    marginTop: 6,
   },
-  linkText: {
-    fontSize: 13,
+  linksBlock: {
+    alignItems: 'center',
+    gap: 14,
+    marginTop: 8,
+  },
+  goldLink: {
+    color: '#C8A45D',
+    fontSize: 13.5,
     fontWeight: '700',
+  },
+  mutedLink: {
+    color: '#F5EFE3',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  subtleLink: {
+    color: '#A1A1AA',
+    fontSize: 12.5,
+    fontWeight: '600',
   },
 });

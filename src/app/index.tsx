@@ -73,7 +73,7 @@ export default function IndexGate() {
     return <Redirect href="/onboarding" />;
   }
 
-  return <Redirect href="/auth/welcome" />;
+  return <Redirect href="/auth/sign-in" />;
 }
 
 const styles = StyleSheet.create({

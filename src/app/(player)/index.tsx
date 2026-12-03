@@ -102,9 +102,6 @@ export default function PlayerHomeScreen() {
             </View>
           )}
           <View style={styles.identityInfo}>
-            <Text style={[styles.greeting, { color: palette.textMuted }]}>
-              Welcome back, Competitor
-            </Text>
             <Text style={[styles.playerName, { color: palette.text }]} numberOfLines={1}>
               {profile?.fullName || 'Chess Knight Player'}
             </Text>
@@ -194,7 +191,7 @@ export default function PlayerHomeScreen() {
             {featured.venue} • {featured.startDateLabel || formatDateShort(featured.startDateIso ?? featured.startDate)}
           </Text>
           <SpringButton
-            title="View Categories & Register"
+            title="View Categories"
             onPress={() =>
               router.push({ pathname: '/tournament/[id]', params: { id: featured.id } })
             }
@@ -202,8 +199,8 @@ export default function PlayerHomeScreen() {
         </GlassCard>
       ) : null}
 
-      {/* Quick Actions */}
-      <Text style={[styles.sectionHeader, { color: palette.text }]}>Quick Tools</Text>
+      {/* Quick Access */}
+      <Text style={[styles.sectionHeader, { color: palette.text }]}>Quick Access</Text>
       <View style={styles.quickGrid}>
         <GlassCard
           style={styles.quickTile}
@@ -211,7 +208,6 @@ export default function PlayerHomeScreen() {
         >
           <Ionicons name="qr-code-outline" size={24} color={palette.gold} />
           <Text style={[styles.quickTitle, { color: palette.text }]}>Entry Wallet</Text>
-          <Text style={[styles.quickSub, { color: palette.textMuted }]}>QR & ID Card</Text>
         </GlassCard>
 
         <GlassCard
@@ -220,7 +216,6 @@ export default function PlayerHomeScreen() {
         >
           <Ionicons name="school-outline" size={24} color={palette.gold} />
           <Text style={[styles.quickTitle, { color: palette.text }]}>CKC Academy</Text>
-          <Text style={[styles.quickSub, { color: palette.textMuted }]}>Puzzles & Courses</Text>
         </GlassCard>
 
         <GlassCard
@@ -228,8 +223,7 @@ export default function PlayerHomeScreen() {
           onPress={() => router.push('/verify')}
         >
           <Ionicons name="shield-checkmark-outline" size={24} color={palette.gold} />
-          <Text style={[styles.quickTitle, { color: palette.text }]}>Verify Desk</Text>
-          <Text style={[styles.quickSub, { color: palette.textMuted }]}>IDs & Certs</Text>
+          <Text style={[styles.quickTitle, { color: palette.text }]}>Verify ID</Text>
         </GlassCard>
 
         <GlassCard

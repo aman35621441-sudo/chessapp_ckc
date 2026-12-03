@@ -96,6 +96,24 @@ interface RequestOptions {
   body?: unknown;
   auth?: boolean;
   timeoutMs?: number;
+  retryOnNetworkError?: boolean;
+}
+
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit,
+  timeoutMs: number,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, {
+      ...init,
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export async function apiRequest<T>(
@@ -122,29 +140,47 @@ export async function apiRequest<T>(
     }
   }
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const init: RequestInit = {
+    method,
+    headers,
+    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+  };
 
-  let response: Response;
-  try {
-    response = await fetch(url, {
-      method,
-      headers,
-      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
-      signal: controller.signal,
-    });
-  } catch (err) {
-    clearTimeout(timer);
-    if (err instanceof Error && err.name === 'AbortError') {
-      throw new ApiError('Request timed out. Please check your connection.', 408, 'TIMEOUT');
+  let response: Response | null = null;
+  let lastErr: unknown = null;
+  const maxAttempts = options.retryOnNetworkError ? 2 : 1;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      const candidate = await fetchWithTimeout(url, init, timeoutMs);
+      if (
+        attempt < maxAttempts &&
+        (candidate.status === 502 || candidate.status === 503 || candidate.status === 504)
+      ) {
+        await new Promise((resolve) => setTimeout(resolve, 700));
+        continue;
+      }
+      response = candidate;
+      break;
+    } catch (err) {
+      lastErr = err;
+      if (attempt < maxAttempts) {
+        await new Promise((resolve) => setTimeout(resolve, 700));
+        continue;
+      }
+    }
+  }
+
+  if (!response) {
+    if (lastErr instanceof Error && lastErr.name === 'AbortError') {
+      throw new ApiError('Request timed out. Please check your connection and retry.', 408, 'TIMEOUT');
     }
     throw new ApiError(
-      'Unable to reach Chess Knight Club servers right now.',
+      'Unable to reach Chess Knight Club servers right now. Check your internet connection and retry.',
       0,
       'NETWORK_ERROR',
     );
   }
-  clearTimeout(timer);
 
   const rawText = await response.text();
   let parsed: Record<string, unknown> | null = null;
@@ -253,6 +289,7 @@ export const ckcApi = {
     const res = await apiRequest<AuthResponse>('/api/auth/login', {
       method: 'POST',
       body: { identifier: identifier.trim(), password },
+      retryOnNetworkError: true,
     });
     if (res.token) {
       await setStoredAuthToken(res.token);
@@ -271,12 +308,16 @@ export const ckcApi = {
   sendRegistrationOtp: (email: string) =>
     apiRequest<{ ok: boolean; resendCooldownSeconds?: number; mailStatus?: string }>(
       '/api/auth/register/send-otp',
-      { method: 'POST', body: { email: email.trim().toLowerCase() } },
+      { method: 'POST', body: { email: email.trim().toLowerCase() }, retryOnNetworkError: true },
     ),
   verifyRegistrationOtp: (email: string, otp: string) =>
     apiRequest<{ verified: boolean; verificationToken: string }>(
       '/api/auth/register/verify-otp',
-      { method: 'POST', body: { email: email.trim().toLowerCase(), otp: otp.trim() } },
+      {
+        method: 'POST',
+        body: { email: email.trim().toLowerCase(), otp: otp.trim() },
+        retryOnNetworkError: true,
+      },
     ),
   registerPlayer: async (payload: {
     firstName: string;
@@ -298,7 +339,8 @@ export const ckcApi = {
     const res = await apiRequest<AuthResponse>('/api/auth/register', {
       method: 'POST',
       body: payload,
-      timeoutMs: 25000,
+      timeoutMs: 45000,
+      retryOnNetworkError: true,
     });
     if (res.token) {
       await setStoredAuthToken(res.token);

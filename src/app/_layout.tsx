@@ -6,7 +6,7 @@ import {
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AppState,
   AppStateStatus,
@@ -19,6 +19,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { CkcLogoHeader } from '@/components/CkcLogoHeader';
 import { GlassCard } from '@/components/GlassCard';
+import { LaunchIntroOverlay } from '@/components/LaunchIntroOverlay';
 import { SpringButton } from '@/components/SpringButton';
 import { UpdatePromptModal } from '@/components/UpdatePromptModal';
 import { configureNotificationChannel } from '@/services/notifications';
@@ -53,6 +54,8 @@ function RootNavigator() {
   const checkNow = useUpdateStore((s) => s.checkNow);
   const hydrateControl = useAppControlStore((s) => s.hydrateControl);
   const refreshControl = useAppControlStore((s) => s.refreshControl);
+
+  const [introDone, setIntroDone] = useState(false);
 
   useEffect(() => {
     bootstrap();
@@ -125,6 +128,12 @@ function RootNavigator() {
         }}
       />
       <UpdatePromptModal />
+      {!introDone ? (
+        <LaunchIntroOverlay
+          readyToDismiss={!isBootstrapping}
+          onFinish={() => setIntroDone(true)}
+        />
+      ) : null}
     </>
   );
 }
