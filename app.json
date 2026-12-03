@@ -2,7 +2,7 @@
   "expo": {
     "name": "Chess Knight Club",
     "slug": "chess-knight-club",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "runtimeVersion": {
       "policy": "appVersion"
     },
@@ -26,7 +26,7 @@
     },
     "android": {
       "package": "in.chessknightclub.app",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#09090B"
