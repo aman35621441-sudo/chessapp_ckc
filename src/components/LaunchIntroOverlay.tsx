@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Audio } from 'expo-av';
+import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useEffect } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
@@ -38,24 +38,22 @@ export function LaunchIntroOverlay({
 
   useEffect(() => {
     let active = true;
-    let soundObj: Audio.Sound | null = null;
+    let player: AudioPlayer | null = null;
 
     (async () => {
       try {
         const pref = await AsyncStorage.getItem(STARTUP_SOUND_PREF_KEY);
         if (!active || pref === 'false') return;
 
-        await Audio.setAudioModeAsync({
-          playsInSilentModeIOS: false,
-          staysActiveInBackground: false,
-          shouldDuckAndroid: true,
+        await setAudioModeAsync({
+          playsInSilentMode: false,
+          shouldPlayInBackground: false,
+          interruptionMode: 'duckOthers',
         });
 
-        const { sound } = await Audio.Sound.createAsync(LAUNCH_SOUND, {
-          shouldPlay: true,
-          volume: 0.45,
-        });
-        soundObj = sound;
+        player = createAudioPlayer(LAUNCH_SOUND);
+        player.volume = 0.45;
+        player.play();
       } catch {
         // Ignore audio errors on muted/restricted devices so startup never fails.
       }
@@ -63,8 +61,12 @@ export function LaunchIntroOverlay({
 
     return () => {
       active = false;
-      if (soundObj) {
-        soundObj.unloadAsync().catch(() => undefined);
+      if (player) {
+        try {
+          player.remove();
+        } catch {
+          // Ignore disposal errors.
+        }
       }
     };
   }, []);

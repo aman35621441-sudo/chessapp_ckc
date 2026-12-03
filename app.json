@@ -69,7 +69,8 @@
         {
           "faceIDPermission": "Allow Chess Knight Club to unlock your digital membership pass securely."
         }
-      ]
+      ],
+      "expo-audio"
     ],
     "experiments": {
       "typedRoutes": true
