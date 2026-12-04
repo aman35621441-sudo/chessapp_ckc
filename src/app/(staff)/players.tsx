@@ -174,10 +174,10 @@ export default function StaffPlayersAndRegistrationsScreen() {
     if (!q) return list;
     return list.filter(
       (r) =>
-        r.playerName.toLowerCase().includes(q) ||
-        r.email.toLowerCase().includes(q) ||
-        (r.ckcPlayerId ?? '').toLowerCase().includes(q) ||
-        r.id.toLowerCase().includes(q),
+        String(r.playerName ?? '').toLowerCase().includes(q) ||
+        String(r.email ?? '').toLowerCase().includes(q) ||
+        String(r.ckcPlayerId ?? '').toLowerCase().includes(q) ||
+        String(r.id ?? '').toLowerCase().includes(q),
     );
   }, [regsQuery.data?.registrations, search]);
 

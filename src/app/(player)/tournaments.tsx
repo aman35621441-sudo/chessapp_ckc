@@ -47,9 +47,9 @@ export default function PlayerTournamentsScreen() {
       }
       if (!q) return true;
       return (
-        t.title.toLowerCase().includes(q) ||
-        t.venue.toLowerCase().includes(q) ||
-        (t.city ?? '').toLowerCase().includes(q)
+        String(t.title ?? '').toLowerCase().includes(q) ||
+        String(t.venue ?? '').toLowerCase().includes(q) ||
+        String(t.city ?? '').toLowerCase().includes(q)
       );
     });
   }, [tournaments, query, filter]);

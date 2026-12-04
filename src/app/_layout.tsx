@@ -166,6 +166,43 @@ function RootNavigator() {
   );
 }
 
+class AppErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { hasError: boolean; message: string }
+> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false, message: '' };
+  }
+
+  static getDerivedStateFromError(err: unknown) {
+    return {
+      hasError: true,
+      message: err instanceof Error ? err.message : 'Unexpected display error',
+    };
+  }
+
+  render() {
+    if (!this.state.hasError) {
+      return this.props.children;
+    }
+    return (
+      <View style={styles.lockScreen}>
+        <GlassCard goldBorder style={styles.lockCard}>
+          <CkcLogoHeader size="md" subtitle="Screen Recovery" />
+          <Text style={[styles.lockDesc, { color: '#E4E4E7' }]}>
+            {this.state.message || 'An unexpected error occurred on this screen.'}
+          </Text>
+          <SpringButton
+            title="Retry Screen"
+            onPress={() => this.setState({ hasError: false, message: '' })}
+          />
+        </GlassCard>
+      </View>
+    );
+  }
+}
+
 export default function RootLayout() {
   return (
     <GestureHandlerRootView style={styles.flex}>
@@ -173,7 +210,9 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           <ThemeProvider>
             <I18nProvider>
-              <RootNavigator />
+              <AppErrorBoundary>
+                <RootNavigator />
+              </AppErrorBoundary>
             </I18nProvider>
           </ThemeProvider>
         </QueryClientProvider>
