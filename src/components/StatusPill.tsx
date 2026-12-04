@@ -42,11 +42,12 @@ export function StatusPill({
   label,
   tone,
 }: {
-  label: string;
+  label?: string | null;
   tone?: StatusTone;
 }) {
   const { palette } = useTheme();
-  const resolved = tone ?? inferStatusTone(label);
+  const safeLabel = String(label ?? 'pending');
+  const resolved = tone ?? inferStatusTone(safeLabel);
 
   const colorMap: Record<StatusTone, { bg: string; text: string }> = {
     success: { bg: palette.successSoft, text: palette.success },
@@ -62,7 +63,7 @@ export function StatusPill({
   return (
     <View style={[styles.pill, { backgroundColor: c.bg, borderColor: `${c.text}33` }]}>
       <Text style={[styles.text, { color: c.text }]} numberOfLines={1}>
-        {label.replace(/_/g, ' ').toUpperCase()}
+        {safeLabel.replace(/_/g, ' ').toUpperCase()}
       </Text>
     </View>
   );
