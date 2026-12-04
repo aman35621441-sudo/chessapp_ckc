@@ -39,13 +39,17 @@ SplashScreen.preventAutoHideAsync().catch(() => undefined);
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 30_000,
+      staleTime: 120_000,
       gcTime: 1000 * 60 * 30,
       retry: 1,
       refetchOnReconnect: true,
+      refetchOnWindowFocus: false,
     },
   },
 });
+
+const FOREGROUND_REFRESH_COOLDOWN_MS = 5 * 60 * 1000;
+let lastForegroundRefreshAt = 0;
 
 function RootNavigator() {
   const { palette, isDark } = useTheme();
@@ -84,8 +88,12 @@ function RootNavigator() {
     const sub = AppState.addEventListener('change', (state: AppStateStatus) => {
       focusManager.setFocused(state === 'active');
       if (state === 'active') {
-        refreshControl().catch(() => undefined);
-        checkNow().catch(() => undefined);
+        const now = Date.now();
+        if (now - lastForegroundRefreshAt >= FOREGROUND_REFRESH_COOLDOWN_MS) {
+          lastForegroundRefreshAt = now;
+          refreshControl().catch(() => undefined);
+          checkNow().catch(() => undefined);
+        }
       }
     });
     const tokenSub = Notifications.addPushTokenListener(() => {

@@ -116,6 +116,8 @@ async function fetchWithTimeout(
   }
 }
 
+const IN_FLIGHT_PUBLIC_GET = new Map<string, Promise<unknown>>();
+
 export async function apiRequest<T>(
   path: string,
   options: RequestOptions = {},
@@ -126,6 +128,31 @@ export async function apiRequest<T>(
   const method = options.method ?? 'GET';
   const requireAuth = options.auth ?? false;
   const timeoutMs = options.timeoutMs ?? 15000;
+
+  if (method === 'GET' && !requireAuth) {
+    const existing = IN_FLIGHT_PUBLIC_GET.get(url);
+    if (existing) {
+      return existing as Promise<T>;
+    }
+    const flight = executeApiRequest<T>(url, options, method, requireAuth, timeoutMs).finally(
+      () => {
+        IN_FLIGHT_PUBLIC_GET.delete(url);
+      },
+    );
+    IN_FLIGHT_PUBLIC_GET.set(url, flight);
+    return flight;
+  }
+
+  return executeApiRequest<T>(url, options, method, requireAuth, timeoutMs);
+}
+
+async function executeApiRequest<T>(
+  url: string,
+  options: RequestOptions,
+  method: NonNullable<RequestOptions['method']>,
+  requireAuth: boolean,
+  timeoutMs: number,
+): Promise<T> {
 
   const headers: Record<string, string> = {
     Accept: 'application/json',

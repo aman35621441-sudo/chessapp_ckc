@@ -129,7 +129,8 @@ export default function CkcTeamConnectScreen() {
   const wsQuery = useQuery({
     queryKey: ['staff-connect', searchQuery],
     enabled: authorized,
-    refetchInterval: 5_000,
+    refetchInterval: 15_000,
+    refetchIntervalInBackground: false,
     queryFn: async () => {
       const res = await ckcApi.getConnectWorkspace(searchQuery || undefined);
       const lastMsg = res.messages[res.messages.length - 1];

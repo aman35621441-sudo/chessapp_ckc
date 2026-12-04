@@ -38,10 +38,15 @@ export default function LiveCentreScreen() {
     currentTournament?.categories[0]?.id ||
     'open';
 
+  const isLiveTournament = ['live', 'ongoing', 'active'].includes(
+    (currentTournament?.status ?? '').toLowerCase(),
+  );
+
   const liveQuery = useQuery({
     queryKey: ['tournament-live', effectiveTid, effectiveCategory],
     enabled: Boolean(effectiveTid),
-    refetchInterval: 20_000,
+    refetchInterval: isLiveTournament ? 30_000 : false,
+    refetchIntervalInBackground: false,
     queryFn: () => ckcApi.getTournamentLive(effectiveTid, effectiveCategory || undefined),
   });
 
