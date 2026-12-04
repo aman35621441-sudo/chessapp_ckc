@@ -370,10 +370,27 @@ export const ckcApi = {
     district: string;
     state: string;
     address: string;
+    lichessUsername?: string;
+    showOnWebsite?: boolean;
+    fatherName?: string;
+    motherName?: string;
+    photoDataUrl?: string;
   }) =>
     apiRequest<{ profile: AuthUser }>('/api/player/profile', {
       method: 'PATCH',
       body: payload,
+      auth: true,
+    }),
+  sendEmailChangeOtp: (newEmail: string) =>
+    apiRequest<{ ok: boolean }>('/api/player/email/send-otp', {
+      method: 'POST',
+      body: { newEmail: newEmail.trim().toLowerCase() },
+      auth: true,
+    }),
+  verifyEmailChangeOtp: (newEmail: string, otp: string) =>
+    apiRequest<{ ok: boolean; profile: AuthUser }>('/api/player/email/verify-otp', {
+      method: 'POST',
+      body: { newEmail: newEmail.trim().toLowerCase(), otp: otp.trim() },
       auth: true,
     }),
   changePassword: (currentPassword: string, newPassword: string) =>
@@ -495,10 +512,47 @@ export const ckcApi = {
   // ---- Staff & Admin Operations ----
   getAdminOverview: () =>
     apiRequest<AdminOverviewResponse>('/api/admin/overview', { auth: true }),
-  getAdminPlayers: (query?: string) => {
-    const suffix = query?.trim() ? `?q=${encodeURIComponent(query.trim())}` : '';
-    return apiRequest<{ players: AuthUser[] }>(`/api/admin/players${suffix}`, { auth: true });
+  getAdminPlayers: (query?: string, notRegisteredInTournamentId?: string) => {
+    const sp = new URLSearchParams();
+    if (query?.trim()) sp.set('q', query.trim());
+    if (notRegisteredInTournamentId?.trim()) {
+      sp.set('notRegisteredInTournamentId', notRegisteredInTournamentId.trim());
+    }
+    const qs = sp.toString();
+    return apiRequest<{
+      players: (AuthUser & { registeredTournamentIds?: string[]; isMinor?: boolean })[];
+    }>(`/api/admin/players${qs ? `?${qs}` : ''}`, { auth: true });
   },
+  updateAdminPlayer: (
+    playerId: string,
+    payload: {
+      fullName?: string;
+      phone?: string;
+      district?: string;
+      state?: string;
+      address?: string;
+      lichessUsername?: string;
+      showOnWebsite?: boolean;
+      playerIdStatus?: string;
+      isActive?: boolean;
+      adminNotes?: string;
+    },
+  ) =>
+    apiRequest<{ player: AuthUser }>(
+      `/api/admin/players/${encodeURIComponent(playerId)}`,
+      { method: 'PATCH', body: payload, auth: true },
+    ),
+  logPlayerOutreach: (payload: {
+    playerId: string;
+    channel: 'call' | 'whatsapp';
+    tournamentId?: string;
+    note?: string;
+  }) =>
+    apiRequest<{ ok: boolean }>('/api/admin/players/contact-log', {
+      method: 'POST',
+      body: payload,
+      auth: true,
+    }),
   getAdminTournaments: () =>
     apiRequest<{ tournaments: ManagedTournament[] }>('/api/admin/tournaments', { auth: true }),
   getAdminRegistrations: (tournamentId?: string) => {
@@ -517,9 +571,26 @@ export const ckcApi = {
       adminNotes?: string;
     },
   ) =>
-    apiRequest<{ registration: TournamentRegistration }>(
+    apiRequest<{ ok?: boolean; registration?: TournamentRegistration }>(
       `/api/admin/registrations/${encodeURIComponent(registrationId)}`,
       { method: 'PATCH', body: patch, auth: true },
+    ),
+  recordOfflinePayment: (
+    registrationId: string,
+    payload: {
+      amountInr: number;
+      paymentMethod: 'cash' | 'upi' | 'bank_transfer' | 'offline';
+      transactionReference?: string;
+      paymentDate?: string;
+      verificationStatus: 'paid_verified' | 'under_verification' | 'pending_payment';
+      receiptNote?: string;
+      autoApproveRegistration?: boolean;
+      allowUpdate?: boolean;
+    },
+  ) =>
+    apiRequest<{ ok: boolean; registration?: TournamentRegistration }>(
+      `/api/admin/registrations/${encodeURIComponent(registrationId)}/offline-payment`,
+      { method: 'POST', body: payload, auth: true },
     ),
   checkInRegistration: (query: string, tournamentId?: string) =>
     apiRequest<CheckInResponse>('/api/admin/registrations/checkin', {
@@ -615,4 +686,270 @@ export const ckcApi = {
     apiRequest<{ courses?: AcademyCourse[]; [key: string]: unknown }>('/api/admin/academy', {
       auth: true,
     }),
+
+  // ---- App Push Tokens & Custom Notification Inbox ----
+  registerPushToken: (payload: {
+    pushToken: string;
+    platform: 'android' | 'ios' | 'web';
+    deviceName?: string | null;
+    appVersion?: string | null;
+  }) =>
+    apiRequest<{ ok: boolean }>('/api/app/push/register', {
+      method: 'POST',
+      body: payload,
+      auth: true,
+    }),
+  unregisterPushToken: (payload: { pushToken?: string; allDevices?: boolean }) =>
+    apiRequest<{ ok: boolean }>('/api/app/push/unregister', {
+      method: 'POST',
+      body: payload,
+      auth: true,
+    }),
+  getAppNotifications: () =>
+    apiRequest<{
+      notifications: {
+        id: string;
+        campaignId?: string | null;
+        title: string;
+        message: string;
+        imageUrl?: string | null;
+        category: string;
+        destinationScreen?: string | null;
+        deepLink?: string | null;
+        isRead: boolean;
+        createdAtIso: string;
+      }[];
+      unreadCount: number;
+      registeredDeviceCount: number;
+      preferences: {
+        tournaments: boolean;
+        pairings: boolean;
+        payments: boolean;
+        certificates: boolean;
+        staffAnnouncements: boolean;
+        general: boolean;
+      };
+    }>('/api/app/notifications', { auth: true }),
+  markAppNotificationRead: (id: string) =>
+    apiRequest<{ ok: boolean }>(`/api/app/notifications/${encodeURIComponent(id)}/read`, {
+      method: 'POST',
+      auth: true,
+    }),
+  markAllAppNotificationsRead: () =>
+    apiRequest<{ ok: boolean }>('/api/app/notifications/read-all', {
+      method: 'POST',
+      auth: true,
+    }),
+  saveNotificationPreferences: (prefs: {
+    tournaments?: boolean;
+    pairings?: boolean;
+    payments?: boolean;
+    certificates?: boolean;
+    staffAnnouncements?: boolean;
+    general?: boolean;
+  }) =>
+    apiRequest<{ ok: boolean; preferences: Record<string, boolean> }>(
+      '/api/app/notifications/preferences',
+      { method: 'PUT', body: prefs, auth: true },
+    ),
+
+  // ---- Staff Table QR Seating Verification & Player Live Seating ----
+  getPlayerSeating: () =>
+    apiRequest<{ seatingCards: import('@/types/api').LiveSeatingCard[] }>('/api/player/seating', {
+      auth: true,
+    }),
+  resolveTableQr: (qrCode: string, tournamentId?: string, roundId?: string) =>
+    apiRequest<{
+      scanKind: 'table_qr' | 'player_pass';
+      table?: {
+        id: string;
+        tournamentId: string;
+        tableNumber: number;
+        tableCode: string;
+        displayLabel: string;
+        hallZone: string;
+        status: string;
+        qrPayload: string;
+      };
+      assignment?: {
+        id: string;
+        roundId: string;
+        roundNumber: number;
+        pairingId: string;
+        tableId: string;
+        tableCode: string;
+        whitePresent: boolean;
+        blackPresent: boolean;
+        matchStatus: string;
+      } | null;
+      round?: Record<string, unknown> | null;
+      pairing?: Record<string, unknown> | null;
+      registration?: Record<string, unknown>;
+      seatingCard?: import('@/types/api').LiveSeatingCard | null;
+    }>('/api/staff/table-qr/resolve', {
+      method: 'POST',
+      body: { qrCode, tournamentId, roundId },
+      auth: true,
+    }),
+  verifyTableSeating: (payload: {
+    tableId: string;
+    pairingId: string;
+    roundId: string;
+    side: 'white' | 'black' | 'both' | 'issue';
+    scannedPlayerCode?: string;
+    issueReason?: string;
+    notes?: string;
+  }) =>
+    apiRequest<{
+      ok: boolean;
+      whitePresent: boolean;
+      blackPresent: boolean;
+      matchStatus: string;
+    }>('/api/staff/table-qr/verify-seating', {
+      method: 'POST',
+      body: payload,
+      auth: true,
+    }),
+  submitTableResult: (payload: {
+    tableId: string;
+    pairingId: string;
+    roundId: string;
+    result: PairingResultCode;
+    reason?: string;
+    notes?: string;
+  }) =>
+    apiRequest<{ ok: boolean; pairing: Record<string, unknown> }>(
+      '/api/staff/table-qr/submit-result',
+      { method: 'POST', body: payload, auth: true },
+    ),
+
+  // ---- CKC Team Connect (Staff-Only Private Chat & Calls) ----
+  getConnectWorkspace: (searchQuery?: string) => {
+    const qs = searchQuery?.trim() ? `?q=${encodeURIComponent(searchQuery.trim())}` : '';
+    return apiRequest<{
+      channelName: string;
+      messages: {
+        id: string;
+        senderUserId: string;
+        senderName: string;
+        senderRole: string;
+        senderDesignation?: string | null;
+        messageType: 'text' | 'image' | 'document' | 'voice_note' | 'system' | 'call_event';
+        bodyText: string;
+        replyPreview?: { id: string; senderName: string; snippet: string } | null;
+        attachments: {
+          id: string;
+          kind: 'image' | 'document' | 'voice_note';
+          fileName: string;
+          mimeType: string;
+          sizeBytes: number;
+          durationSec?: number | null;
+          mediaPath: string;
+        }[];
+        reactions: Record<string, string[]>;
+        mentions: string[];
+        isPinned: boolean;
+        isEdited: boolean;
+        isDeleted: boolean;
+        createdAt: string;
+      }[];
+      pinnedMessages: { id: string; senderName: string; bodyText: string }[];
+      sharedMedia: {
+        id: string;
+        kind: string;
+        fileName: string;
+        mediaPath: string;
+        senderName: string;
+        createdAt: string;
+      }[];
+      staffDirectory: {
+        id: string;
+        fullName: string;
+        email: string;
+        role: string;
+        designation?: string | null;
+        department?: string | null;
+      }[];
+      unreadCount: number;
+      isMuted: boolean;
+      typingUsers: string[];
+      activeCall: {
+        id: string;
+        roomName: string;
+        callType: 'audio' | 'video';
+        provider: string;
+        startedByName: string;
+        participants: { userId: string; name: string; role: string }[];
+        startedAt: string;
+      } | null;
+      callHistory: {
+        id: string;
+        callType: 'audio' | 'video';
+        status: string;
+        startedByName: string;
+        startedAt: string;
+        endedAt?: string | null;
+      }[];
+      callingConfig: { provider: string; livekitConfigured: boolean };
+    }>(`/api/staff/connect/workspace${qs}`, { auth: true });
+  },
+  sendConnectMessage: (payload: {
+    bodyText?: string;
+    messageType?: 'text' | 'image' | 'document' | 'voice_note';
+    replyToId?: string;
+    mentions?: string[];
+    attachment?: {
+      kind: 'image' | 'document' | 'voice_note';
+      fileName: string;
+      mimeType: string;
+      dataBase64: string;
+      durationSec?: number;
+    };
+  }) =>
+    apiRequest<{ ok: boolean }>('/api/staff/connect/messages', {
+      method: 'POST',
+      body: payload,
+      auth: true,
+    }),
+  patchConnectMessage: (
+    messageId: string,
+    payload: {
+      bodyText?: string;
+      reactionEmoji?: string;
+      isPinned?: boolean;
+      isDeleted?: boolean;
+    },
+  ) =>
+    apiRequest<{ ok: boolean }>(`/api/staff/connect/messages/${encodeURIComponent(messageId)}`, {
+      method: 'PATCH',
+      body: payload,
+      auth: true,
+    }),
+  markConnectRead: (payload: { lastReadMessageId?: string; isMuted?: boolean }) =>
+    apiRequest<{ ok: boolean }>('/api/staff/connect/read', {
+      method: 'POST',
+      body: payload,
+      auth: true,
+    }),
+  pingConnectTyping: () =>
+    apiRequest<{ ok: boolean }>('/api/staff/connect/typing', {
+      method: 'POST',
+      body: {},
+      auth: true,
+    }),
+  startConnectCall: (callType: 'audio' | 'video') =>
+    apiRequest<{ ok: boolean; call: { id: string }; joinUrl: string; livekitToken?: string | null }>(
+      '/api/staff/connect/calls/start',
+      { method: 'POST', body: { callType }, auth: true },
+    ),
+  joinConnectCall: (callId: string) =>
+    apiRequest<{ ok: boolean; joinUrl: string; livekitToken?: string | null }>(
+      `/api/staff/connect/calls/${encodeURIComponent(callId)}/join`,
+      { method: 'POST', body: {}, auth: true },
+    ),
+  endConnectCall: (callId: string) =>
+    apiRequest<{ ok: boolean }>(
+      `/api/staff/connect/calls/${encodeURIComponent(callId)}/end`,
+      { method: 'POST', body: {}, auth: true },
+    ),
 };

@@ -53,21 +53,51 @@ export function usePublicTournaments() {
 }
 
 export function useNotificationSummary(portal?: PlayerPortalResponse | null) {
+  const user = useAuthStore((s) => s.user);
   const readQuery = useQuery({
     queryKey: ['notification-read-ids'],
     queryFn: async () => Array.from(await getReadNotificationIds()),
     staleTime: 10_000,
   });
 
+  const serverInboxQuery = useQuery({
+    queryKey: ['app-notifications', user?.id ?? 'anon'],
+    enabled: Boolean(user),
+    queryFn: () => ckcApi.getAppNotifications(),
+    staleTime: 20_000,
+  });
+
   const feed = useMemo(() => {
     const readSet = new Set(readQuery.data ?? []);
-    return buildNotificationFeedFromPortal(portal, readSet);
-  }, [portal, readQuery.data]);
+    const portalItems = buildNotificationFeedFromPortal(portal, readSet);
+    const serverItems = (serverInboxQuery.data?.notifications ?? []).map((n) => ({
+      id: n.id,
+      title: n.title,
+      body: n.message,
+      category: n.category as never,
+      imageUrl: n.imageUrl ?? null,
+      destinationScreen: n.destinationScreen ?? null,
+      deepLink: n.deepLink ?? null,
+      isServerPush: true,
+      createdAtIso: n.createdAtIso,
+      read: n.isRead || readSet.has(n.id),
+    }));
+    return [...serverItems, ...portalItems].sort((a, b) =>
+      a.createdAtIso < b.createdAtIso ? 1 : -1,
+    );
+  }, [portal, readQuery.data, serverInboxQuery.data?.notifications]);
 
   const unreadCount = useMemo(
     () => feed.filter((item) => !item.read).length,
     [feed],
   );
 
-  return { feed, unreadCount, refetchReads: readQuery.refetch };
+  return {
+    feed,
+    unreadCount,
+    preferences: serverInboxQuery.data?.preferences ?? null,
+    registeredDeviceCount: serverInboxQuery.data?.registeredDeviceCount ?? 0,
+    refetchInbox: serverInboxQuery.refetch,
+    refetchReads: readQuery.refetch,
+  };
 }

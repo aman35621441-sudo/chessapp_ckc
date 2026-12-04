@@ -35,6 +35,7 @@ export default function PlayerHomeScreen() {
     ? getCountdownParts(featured.startDateIso ?? featured.startDate)
     : null;
   const nextPairing = portal?.livePairings?.[0];
+  const mySeating = portal?.liveSeatingCards?.[0];
   const latestAnnouncements = (portal?.announcements ?? []).slice(0, 3);
 
   return (
@@ -117,8 +118,32 @@ export default function PlayerHomeScreen() {
         </View>
       </GlassCard>
 
-      {/* Live Match Alert */}
-      {nextPairing ? (
+      {/* My Match & Table Seating Card */}
+      {mySeating ? (
+        <GlassCard
+          goldBorder
+          onPress={() => router.push('/(player)/live')}
+          style={{ backgroundColor: palette.burgundySoft }}
+        >
+          <View style={styles.liveHeader}>
+            <StatusPill
+              label={`${mySeating.tableCode || `Board ${mySeating.boardNumber}`} • R${mySeating.roundNumber}`}
+              tone="gold"
+            />
+            <Text style={[styles.liveTap, { color: palette.goldBright }]}>
+              {mySeating.color.toUpperCase()} PIECES →
+            </Text>
+          </View>
+          <Text style={[styles.matchTitle, { color: palette.text }]}>
+            {mySeating.tournamentTitle} — {mySeating.hallZone || mySeating.venue}
+          </Text>
+          <Text style={[styles.matchSub, { color: palette.textMuted }]}>
+            Opponent: {mySeating.opponentName}
+            {mySeating.opponentCkcId ? ` (${mySeating.opponentCkcId})` : ''}
+            {'\n'}Board #{mySeating.boardNumber} • Status: {mySeating.matchStatus.replace(/_/g, ' ').toUpperCase()} • Result: {mySeating.result.toUpperCase()}
+          </Text>
+        </GlassCard>
+      ) : nextPairing ? (
         <GlassCard
           goldBorder
           onPress={() => router.push('/(player)/live')}

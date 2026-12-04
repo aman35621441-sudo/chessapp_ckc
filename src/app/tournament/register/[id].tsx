@@ -36,6 +36,7 @@ import { formatInr, sanitizeDraftFields } from '@/utils/format';
 import { tournamentRegistrationSchema } from '@/validation/schemas';
 
 const GATEWAYS: { id: PaymentGateway; label: string }[] = [
+  { id: 'offline', label: 'Offline / Venue (Cash / UPI)' },
   { id: 'razorpay', label: 'Razorpay' },
   { id: 'cashfree', label: 'Cashfree' },
   { id: 'phonepe', label: 'PhonePe' },
@@ -47,7 +48,13 @@ export default function TournamentRegistrationScreen() {
   const id = Array.isArray(rawId) ? rawId[0] : rawId;
   const { palette } = useTheme();
   const control = useAppControlStore((s) => s.control);
-  const enabledGateways = GATEWAYS.filter((gw) => control.allowPaymentGateways[gw.id]);
+  const onlineGateways = GATEWAYS.filter(
+    (gw) => gw.id !== 'offline' && control.allowPaymentGateways[gw.id],
+  );
+  const availableGateways: { id: PaymentGateway; label: string }[] = [
+    GATEWAYS[0]!,
+    ...onlineGateways,
+  ];
   const router = useRouter();
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
@@ -71,7 +78,7 @@ export default function TournamentRegistrationScreen() {
     discountInr: number;
     finalFeeInr: number;
   } | null>(null);
-  const [gateway, setGateway] = useState<PaymentGateway>('razorpay');
+  const [gateway, setGateway] = useState<PaymentGateway>('offline');
   const [joinWaitlist, setJoinWaitlist] = useState(false);
 
   const [savedDraftOffer, setSavedDraftOffer] =
@@ -212,7 +219,7 @@ export default function TournamentRegistrationScreen() {
   };
 
   const selectedCategory = tournament?.categories.find(
-    (c) => c.id === effectiveCategoryId,
+    (c) => (c.categoryKey ?? c.id) === effectiveCategoryId || c.id === effectiveCategoryId,
   );
   const baseFee = selectedCategory?.entryFeeInr ?? tournament?.entryFeeInr ?? 0;
   const finalFee = discountInfo?.finalFeeInr ?? baseFee;
@@ -475,10 +482,10 @@ export default function TournamentRegistrationScreen() {
           </View>
 
           <Text style={[styles.secSub, { color: palette.textMuted }]}>
-            Preferred Payment Gateway
+            Payment Method / Gateway Preference
           </Text>
           <View style={styles.gwRow}>
-            {(enabledGateways.length > 0 ? enabledGateways : GATEWAYS).map((gw) => {
+            {availableGateways.map((gw) => {
               const active = gateway === gw.id;
               return (
                 <Pressable

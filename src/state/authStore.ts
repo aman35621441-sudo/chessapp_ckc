@@ -9,6 +9,10 @@ import {
   onUnauthorizedResponse,
   setStoredAuthToken,
 } from '@/services/apiClient';
+import {
+  registerDevicePushToken,
+  unregisterDevicePushToken,
+} from '@/services/notifications';
 import { clearAllUserCaches } from '@/services/offlineCache';
 import type { AuthUser } from '@/types/api';
 
@@ -85,6 +89,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
               biometricLocked: biometricEnabled,
               isGuestMode: false,
             });
+            registerDevicePushToken(true).catch(() => undefined);
             return;
           } catch {
             await setStoredAuthToken(null);
@@ -153,6 +158,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
         workspaceMode: resolvedMode,
         biometricLocked: false,
       });
+      registerDevicePushToken(true).catch(() => undefined);
     },
 
     refreshUser: async () => {
@@ -214,6 +220,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
 
     signOut: async () => {
       const userId = get().user?.id;
+      await unregisterDevicePushToken().catch(() => undefined);
       await ckcApi.logout();
       if (userId) {
         await clearAllUserCaches(userId);

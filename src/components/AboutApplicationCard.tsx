@@ -37,15 +37,15 @@ export function AboutApplicationCard() {
         <Text style={[styles.metaText, { color: palette.textMuted }]}>
           Installed Version:{' '}
           <Text style={{ color: palette.text, fontWeight: '700' }}>
-            v{installed?.appVersion ?? '1.0.1'}
+            v{installed?.appVersion ?? '1.0.4'}
           </Text>
           {'\n'}Build Number:{' '}
           <Text style={{ color: palette.text, fontWeight: '700' }}>
-            {installed?.buildCode ?? 2}
+            {installed?.buildCode ?? 5}
           </Text>
           {'\n'}Runtime Version:{' '}
           <Text style={{ color: palette.text, fontWeight: '700' }}>
-            {installed?.runtimeVersion ?? '1.0.1'}
+            {installed?.runtimeVersion ?? '1.0.4'}
           </Text>
           {'\n'}Active OTA Release:{' '}
           <Text style={{ color: palette.text, fontWeight: '700' }}>

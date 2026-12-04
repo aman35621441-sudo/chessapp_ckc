@@ -3,7 +3,8 @@ import {
   QueryClient,
   QueryClientProvider,
 } from '@tanstack/react-query';
-import { Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
+import * as Notifications from 'expo-notifications';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
@@ -22,7 +23,11 @@ import { GlassCard } from '@/components/GlassCard';
 import { LaunchIntroOverlay } from '@/components/LaunchIntroOverlay';
 import { SpringButton } from '@/components/SpringButton';
 import { UpdatePromptModal } from '@/components/UpdatePromptModal';
-import { configureNotificationChannel } from '@/services/notifications';
+import { isStaffUser } from '@/permissions/rbac';
+import {
+  configureNotificationChannel,
+  registerDevicePushToken,
+} from '@/services/notifications';
 import { useAppControlStore } from '@/state/appControlStore';
 import { useAuthStore } from '@/state/authStore';
 import { useUpdateStore } from '@/state/updateStore';
@@ -44,6 +49,7 @@ const queryClient = new QueryClient({
 
 function RootNavigator() {
   const { palette, isDark } = useTheme();
+  const router = useRouter();
   const isBootstrapping = useAuthStore((s) => s.isBootstrapping);
   const bootstrap = useAuthStore((s) => s.bootstrap);
   const biometricLocked = useAuthStore((s) => s.biometricLocked);
@@ -82,8 +88,30 @@ function RootNavigator() {
         checkNow().catch(() => undefined);
       }
     });
-    return () => sub.remove();
-  }, [checkNow, refreshControl]);
+    const tokenSub = Notifications.addPushTokenListener(() => {
+      if (useAuthStore.getState().user) {
+        registerDevicePushToken(true).catch(() => undefined);
+      }
+    });
+    const responseSub = Notifications.addNotificationResponseReceivedListener((res) => {
+      const data = res.notification.request.content.data as
+        | { screen?: string; deepLink?: string }
+        | undefined;
+      const target = String(data?.screen || data?.deepLink || '').trim();
+      if (!target || !target.startsWith('/')) return;
+      const currentUser = useAuthStore.getState().user;
+      if (target.startsWith('/(staff)') && !isStaffUser(currentUser)) {
+        router.push('/notifications');
+        return;
+      }
+      router.push(target as never);
+    });
+    return () => {
+      sub.remove();
+      tokenSub.remove();
+      responseSub.remove();
+    };
+  }, [checkNow, refreshControl, router]);
 
   if (user && biometricLocked) {
     return (

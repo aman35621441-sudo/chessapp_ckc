@@ -199,6 +199,14 @@ export default function StaffMoreToolsScreen() {
         </GlassCard>
       ) : null}
 
+      <GlassCard style={styles.card}>
+        <SpringButton
+          title="App Permissions (Notifications / Camera / Mic)"
+          variant="outline"
+          onPress={() => router.push('/permissions' as never)}
+        />
+      </GlassCard>
+
       <AboutApplicationCard />
 
       <GlassCard style={styles.card}>

@@ -250,7 +250,10 @@ export default function LiveCentreScreen() {
         <GlassCard goldBorder style={styles.sectionCard}>
           {myMatch ? (
             <>
-              <StatusPill label={`Board ${myMatch.boardNumber}`} tone="gold" />
+              <StatusPill
+                label={`${myMatch.tableCode ? `${myMatch.tableCode} • ` : ''}Board ${myMatch.boardNumber}`}
+                tone="gold"
+              />
               <Text style={[styles.sectionTitle, { color: palette.text }]}>
                 {myMatch.whitePlayerName} (White)
               </Text>
@@ -259,7 +262,7 @@ export default function LiveCentreScreen() {
                 {myMatch.blackPlayerName ?? 'BYE'} (Black)
               </Text>
               <Text style={[styles.meta, { color: palette.textMuted }]}>
-                Status: {myMatch.result.toUpperCase()}
+                {myMatch.tableZone ? `Hall / Zone: ${myMatch.tableZone} • ` : ''}Status: {myMatch.result.toUpperCase()}
               </Text>
             </>
           ) : (
@@ -286,7 +289,10 @@ export default function LiveCentreScreen() {
             return (
               <GlassCard key={p.id} goldBorder={highlight} style={styles.pairingCard}>
                 <View style={styles.pairingHeader}>
-                  <StatusPill label={`Board ${p.boardNumber}`} tone={highlight ? 'gold' : 'neutral'} />
+                  <StatusPill
+                    label={`${p.tableCode ? `${p.tableCode} • ` : ''}Board ${p.boardNumber}`}
+                    tone={highlight ? 'gold' : 'neutral'}
+                  />
                   <StatusPill label={p.result} />
                 </View>
                 <View style={styles.playersRow}>

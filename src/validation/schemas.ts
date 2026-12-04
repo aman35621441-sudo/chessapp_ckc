@@ -93,7 +93,7 @@ export const tournamentRegistrationSchema = z.object({
     .trim()
     .regex(/^\+?[0-9\s-]{10,15}$/, 'Valid mobile / WhatsApp number is required'),
   city: z.string().trim().min(2, 'City or district is required'),
-  preferredPaymentGateway: z.enum(['razorpay', 'cashfree', 'phonepe', 'payu']),
+  preferredPaymentGateway: z.enum(['offline', 'razorpay', 'cashfree', 'phonepe', 'payu']),
   couponCode: z.string().trim().optional(),
   ckcPlayerIdInput: z.string().trim().optional(),
   joinWaitlist: z.boolean().optional(),

@@ -26,6 +26,7 @@ export default function StaffTabsLayout() {
     players: { icon: 'people-outline', activeIcon: 'people', label: t('players') },
     scanner: { icon: 'scan-outline', activeIcon: 'scan', label: t('scanner') },
     rounds: { icon: 'git-network-outline', activeIcon: 'git-network', label: t('rounds') },
+    connect: { icon: 'chatbubbles-outline', activeIcon: 'chatbubbles', label: t('connect') },
     more: { icon: 'options-outline', activeIcon: 'options', label: t('more') },
   };
 
@@ -38,6 +39,7 @@ export default function StaffTabsLayout() {
       <Tabs.Screen name="players" options={{ title: t('players') }} />
       <Tabs.Screen name="scanner" options={{ title: t('scanner') }} />
       <Tabs.Screen name="rounds" options={{ title: t('rounds') }} />
+      <Tabs.Screen name="connect" options={{ title: t('connect') }} />
       <Tabs.Screen name="more" options={{ title: t('more') }} />
     </Tabs>
   );

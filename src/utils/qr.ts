@@ -19,7 +19,7 @@ export function buildMembershipQrValue(ckcPlayerId: string): string {
 }
 
 export interface ParsedCheckInScan {
-  kind: 'registration' | 'player' | 'certificate' | 'unknown';
+  kind: 'table' | 'registration' | 'player' | 'certificate' | 'unknown';
   query: string;
   tournamentId?: string;
 }
@@ -30,6 +30,18 @@ export function parseCheckInScanPayload(rawValue: string): ParsedCheckInScan {
   const trimmed = rawValue.trim();
   if (!trimmed) {
     return { kind: 'unknown', query: '' };
+  }
+
+  if (trimmed.startsWith('ckc:table:')) {
+    const parts = trimmed.split(':');
+    return {
+      kind: 'table',
+      query: trimmed,
+      tournamentId: parts[2] || undefined,
+    };
+  }
+  if (/tbl_[a-zA-Z0-9_-]+/i.test(trimmed)) {
+    return { kind: 'table', query: trimmed };
   }
 
   // Structured JSON entry pass

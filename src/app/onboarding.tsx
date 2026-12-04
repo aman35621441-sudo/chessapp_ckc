@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GlassCard } from '@/components/GlassCard';
 import { SpringButton } from '@/components/SpringButton';
+import { requestCkcPermission } from '@/services/permissions';
 import { useAuthStore } from '@/state/authStore';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -76,6 +77,15 @@ const SLIDES: OnboardingSlide[] = [
     icon: 'scan-outline',
     highlight: 'Role-Gated Native Tournament Control',
   },
+  {
+    key: 'permissions',
+    badge: 'PRIVACY & DEVICE PERMISSIONS',
+    title: 'Notifications, Camera & Microphone',
+    description:
+      'Notifications alert you for round pairings, seating tables, payments, and results. Camera (QR scans, profile photo) and Microphone (staff voice notes/calls) are only requested when you use those tools.',
+    icon: 'lock-open-outline',
+    highlight: 'Optional Permissions Never Block Core Features',
+  },
 ];
 
 export default function OnboardingScreen() {
@@ -86,17 +96,19 @@ export default function OnboardingScreen() {
 
   const listRef = useRef<FlatList<OnboardingSlide>>(null);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [permState, setPermState] = useState<string | null>(null);
 
   const handleFinish = async () => {
+    await requestCkcPermission('notifications').catch(() => undefined);
     await completeOnboarding();
     router.replace('/auth/welcome');
   };
 
-  const handleNext = () => {
+  const handleNext = async () => {
     if (activeIndex < SLIDES.length - 1) {
       listRef.current?.scrollToIndex({ index: activeIndex + 1, animated: true });
     } else {
-      handleFinish();
+      await handleFinish();
     }
   };
 
@@ -166,6 +178,20 @@ export default function OnboardingScreen() {
                   {item.highlight}
                 </Text>
               </View>
+              {item.key === 'permissions' ? (
+                <SpringButton
+                  title={
+                    permState === 'granted'
+                      ? 'Notifications Allowed'
+                      : 'Allow Tournament Notifications'
+                  }
+                  variant="outline"
+                  onPress={async () => {
+                    const next = await requestCkcPermission('notifications');
+                    setPermState(next);
+                  }}
+                />
+              ) : null}
             </GlassCard>
           </View>
         )}
@@ -193,7 +219,11 @@ export default function OnboardingScreen() {
           ))}
         </View>
         <SpringButton
-          title={activeIndex === SLIDES.length - 1 ? 'Enter Chess Knight Club' : 'Continue'}
+          title={
+            activeIndex === SLIDES.length - 1
+              ? 'Allow Notifications & Enter'
+              : 'Continue'
+          }
           onPress={handleNext}
         />
       </View>

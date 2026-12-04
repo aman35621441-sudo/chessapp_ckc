@@ -1,7 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import Constants from 'expo-constants';
+import * as Application from 'expo-application';
 import * as Device from 'expo-device';
 import {
   AndroidImportance,
+  getExpoPushTokenAsync,
   getPermissionsAsync,
   requestPermissionsAsync,
   setNotificationChannelAsync,
@@ -9,12 +12,15 @@ import {
 } from 'expo-notifications';
 import { Platform } from 'react-native';
 
+import { ckcApi } from '@/services/apiClient';
+
 export {
   buildNotificationFeedFromPortal,
   type CkcNotificationItem,
 } from '@/utils/notificationsFeed';
 
 const READ_IDS_KEY = 'ckc.read_notifications.v1';
+const LAST_PUSH_TOKEN_KEY = 'ckc.expo_push_token.v1';
 
 setNotificationHandler({
   handleNotification: async () => ({
@@ -57,6 +63,57 @@ export async function requestNotificationPermissions(): Promise<{
     canAskAgain,
     isPhysicalDevice: Device.isDevice,
   };
+}
+
+export async function registerDevicePushToken(onlyIfGranted = true): Promise<string | null> {
+  try {
+    if (!Device.isDevice || Platform.OS === 'web') return null;
+    const perm = await getPermissionsAsync();
+    if (!perm.granted && onlyIfGranted) return null;
+    if (!perm.granted && perm.canAskAgain) {
+      const req = await requestPermissionsAsync();
+      if (!req.granted) return null;
+    } else if (!perm.granted) {
+      return null;
+    }
+
+    const projectId =
+      (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)?.eas
+        ?.projectId ?? Constants.easConfig?.projectId;
+    const tokenRes = await getExpoPushTokenAsync(projectId ? { projectId } : undefined).catch(
+      async () => getExpoPushTokenAsync().catch(() => null),
+    );
+    const token = tokenRes?.data;
+    if (!token) return null;
+
+    await AsyncStorage.setItem(LAST_PUSH_TOKEN_KEY, token).catch(() => undefined);
+    await ckcApi
+      .registerPushToken({
+        pushToken: token,
+        platform: Platform.OS === 'ios' ? 'ios' : 'android',
+        deviceName: Device.modelName ?? Device.deviceName ?? 'Android Device',
+        appVersion: Application.nativeApplicationVersion ?? '1.0.4',
+      })
+      .catch(() => undefined);
+    return token;
+  } catch {
+    return null;
+  }
+}
+
+export async function unregisterDevicePushToken(): Promise<void> {
+  try {
+    const token = await AsyncStorage.getItem(LAST_PUSH_TOKEN_KEY);
+    await ckcApi
+      .unregisterPushToken({
+        pushToken: token ?? undefined,
+        allDevices: !token,
+      })
+      .catch(() => undefined);
+    await AsyncStorage.removeItem(LAST_PUSH_TOKEN_KEY).catch(() => undefined);
+  } catch {
+    // Ignore cleanup errors during sign-out.
+  }
 }
 
 export async function getReadNotificationIds(): Promise<Set<string>> {

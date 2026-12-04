@@ -14,7 +14,7 @@ export type PanelPermission =
   | 'audit_logs'
   | 'team';
 
-export type PaymentGateway = 'razorpay' | 'cashfree' | 'phonepe' | 'payu';
+export type PaymentGateway = 'offline' | 'razorpay' | 'cashfree' | 'phonepe' | 'payu';
 
 export type PairingResultCode =
   | 'pending'
@@ -256,6 +256,9 @@ export interface PairingRecord {
   blackCkcId?: string | null;
   whiteScore?: number | null;
   blackScore?: number | null;
+  tableId?: string | null;
+  tableCode?: string | null;
+  tableZone?: string | null;
   result: PairingResultCode;
   pgnText?: string | null;
   notes?: string | null;
@@ -391,12 +394,36 @@ export interface PlayerInquiry {
   createdAtIso: string;
 }
 
+export interface LiveSeatingCard {
+  pairingId: string;
+  roundId: string;
+  tournamentId: string;
+  tournamentTitle: string;
+  venue: string;
+  categoryKey: string;
+  roundNumber: number;
+  roundStatus: string;
+  boardNumber: number;
+  tableId?: string | null;
+  tableCode?: string | null;
+  tableLabel?: string | null;
+  hallZone?: string | null;
+  color: 'White' | 'Black' | string;
+  opponentName: string;
+  opponentCkcId?: string | null;
+  whitePresent: boolean;
+  blackPresent: boolean;
+  matchStatus: string;
+  result: string;
+}
+
 export interface PlayerPortalResponse {
   profile: AuthUser;
   stats: PortalStats;
   registrations: TournamentRegistration[];
   results: TournamentResultRecord[];
   livePairings: PairingRecord[];
+  liveSeatingCards?: LiveSeatingCard[];
   tournaments: ManagedTournament[];
   announcements: AnnouncementItem[];
   academyWaitlist: unknown[];
