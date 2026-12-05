@@ -5,11 +5,16 @@
   "main": "expo-router/entry",
   "scripts": {
     "start": "expo start",
+    "dev": "expo start --go --lan",
+    "dev:tunnel": "expo start --go --tunnel",
+    "dev:client": "expo start --dev-client",
     "android": "expo run:android",
     "ios": "expo run:ios",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src tests --max-warnings 0",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "build:draft": "node scripts/build-draft-apk.mjs",
+    "build:release": "node scripts/prepare-release.mjs",
     "doctor": "expo-doctor"
   },
   "dependencies": {
