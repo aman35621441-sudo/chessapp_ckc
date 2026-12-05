@@ -2,7 +2,7 @@
   "expo": {
     "name": "Chess Knight Club",
     "slug": "chess-knight-club",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "runtimeVersion": {
       "policy": "appVersion"
     },
@@ -26,7 +26,7 @@
     },
     "android": {
       "package": "in.chessknightclub.app",
-      "versionCode": 5,
+      "versionCode": 6,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-foreground.png",
         "backgroundColor": "#09090B"
@@ -83,7 +83,7 @@
       "typedRoutes": true
     },
     "extra": {
-      "apiBaseUrl": "https://www.chessknightclub.in",
+      "apiBaseUrl": "https://api.chessknightclub.in",
       "websiteUrl": "https://www.chessknightclub.in",
       "supportEmail": "business@chessknightclub.in",
       "instagramHandle": "@chessknightclub"

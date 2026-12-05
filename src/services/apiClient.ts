@@ -33,7 +33,7 @@ import type {
 
 const TOKEN_STORAGE_KEY = 'ckc.auth_jwt.v1';
 
-const DEFAULT_API_BASE_URL = 'https://www.chessknightclub.in';
+const DEFAULT_API_BASE_URL = 'https://api.chessknightclub.in';
 
 export function resolveApiBaseUrl(): string {
   const fromEnv =
