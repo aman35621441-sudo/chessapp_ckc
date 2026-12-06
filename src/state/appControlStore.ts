@@ -32,9 +32,9 @@ export const DEFAULT_APP_CONTROL: AppControlConfig = {
   defaultThemeMode: 'system',
   allowPaymentGateways: {
     razorpay: true,
-    cashfree: true,
-    phonepe: true,
-    payu: true,
+    cashfree: false,
+    phonepe: false,
+    payu: false,
   },
   supportEmail: 'business@chessknightclub.in',
   supportPhone: '',

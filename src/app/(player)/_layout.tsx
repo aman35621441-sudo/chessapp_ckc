@@ -14,6 +14,10 @@ export default function PlayerTabsLayout() {
     return <Redirect href="/auth/sign-in" />;
   }
 
+  if (!isBootstrapping && user?.role === 'admin') {
+    return <Redirect href="/(staff)" />;
+  }
+
   const tabConfigs: Record<string, FloatingTabConfig> = {
     index: { icon: 'home-outline', activeIcon: 'home', label: t('home') },
     tournaments: { icon: 'trophy-outline', activeIcon: 'trophy', label: t('tournaments') },

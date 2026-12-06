@@ -220,6 +220,11 @@ export default function RootLayout() {
             <I18nProvider>
               <AppErrorBoundary>
                 <RootNavigator />
+                {process.env.EXPO_PUBLIC_APP_CHANNEL === 'preview' ? (
+                  <View pointerEvents="none" style={styles.previewPill}>
+                    <Text style={styles.previewPillText}>DRAFT PREVIEW</Text>
+                  </View>
+                ) : null}
               </AppErrorBoundary>
             </I18nProvider>
           </ThemeProvider>
@@ -244,5 +249,21 @@ const styles = StyleSheet.create({
   lockDesc: {
     fontSize: 14,
     lineHeight: 20,
+  },
+  previewPill: {
+    position: 'absolute',
+    top: 44,
+    right: 12,
+    backgroundColor: 'rgba(200, 164, 93, 0.92)',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+    zIndex: 9999,
+  },
+  previewPillText: {
+    color: '#09090B',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.8,
   },
 });

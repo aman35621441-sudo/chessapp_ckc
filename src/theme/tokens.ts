@@ -32,6 +32,14 @@ export interface CkcPalette {
   heroGradient: readonly [string, string, string];
   goldGradient: readonly [string, string];
   burgundyGradient: readonly [string, string];
+  pastelLavender: string;
+  pastelLavenderStroke: string;
+  pastelPeach: string;
+  pastelPeachStroke: string;
+  pastelSky: string;
+  pastelSkyStroke: string;
+  pastelMint: string;
+  pastelMintStroke: string;
 }
 
 export const BRAND_COLORS = {
@@ -79,40 +87,56 @@ export const DARK_PALETTE: CkcPalette = {
   heroGradient: ['#09090B', '#181312', '#171717'],
   goldGradient: ['#DFBE7D', '#B28A3F'],
   burgundyGradient: ['#8A3842', '#521F25'],
+  pastelLavender: 'rgba(108, 92, 231, 0.16)',
+  pastelLavenderStroke: '#9B8FFF',
+  pastelPeach: 'rgba(224, 122, 63, 0.16)',
+  pastelPeachStroke: '#F59E6C',
+  pastelSky: 'rgba(56, 163, 209, 0.16)',
+  pastelSkyStroke: '#60C3EB',
+  pastelMint: 'rgba(62, 180, 137, 0.16)',
+  pastelMintStroke: '#5DD3A8',
 };
 
 export const LIGHT_PALETTE: CkcPalette = {
   mode: 'light',
-  bg: '#FAF8F4',
-  bgElevated: '#F3EFE6',
+  bg: '#F0F0EE',
+  bgElevated: '#F7F7F5',
   surface: '#FFFFFF',
-  surfaceGlass: 'rgba(255, 255, 255, 0.92)',
-  surfaceHighlight: '#F1ECE1',
-  border: 'rgba(22, 22, 22, 0.07)',
-  borderGold: 'rgba(217, 130, 43, 0.28)',
-  text: '#141414',
-  textMuted: '#6E6A63',
-  textSubtle: '#9A948B',
-  gold: '#D9822B',
-  goldBright: '#B96D1E',
-  goldSoft: 'rgba(217, 130, 43, 0.14)',
+  surfaceGlass: '#FFFFFF',
+  surfaceHighlight: '#EFEFED',
+  border: 'rgba(24, 22, 20, 0.09)',
+  borderGold: 'rgba(181, 65, 17, 0.22)',
+  text: '#161514',
+  textMuted: '#625F5A',
+  textSubtle: '#706C66',
+  gold: '#B84614',
+  goldBright: '#A63B0C',
+  goldSoft: '#FFF0E7',
   burgundy: '#722F37',
-  burgundySoft: 'rgba(114, 47, 55, 0.12)',
-  ivory: '#FAF8F4',
-  black: '#141414',
+  burgundySoft: 'rgba(114, 47, 55, 0.10)',
+  ivory: '#FAFAFC',
+  black: '#161514',
   white: '#FFFFFF',
-  success: '#059669',
-  successSoft: 'rgba(5, 150, 105, 0.12)',
-  warning: '#D97706',
-  warningSoft: 'rgba(217, 119, 6, 0.12)',
-  danger: '#DC2626',
-  dangerSoft: 'rgba(220, 38, 38, 0.12)',
-  info: '#2563EB',
-  infoSoft: 'rgba(37, 99, 235, 0.12)',
-  tabBarBg: 'rgba(255, 255, 255, 0.96)',
-  heroGradient: ['#FAF8F4', '#F8F4EC', '#FAF8F4'],
-  goldGradient: ['#141414', '#262626'],
+  success: '#15713A',
+  successSoft: '#E5F8EE',
+  warning: '#944200',
+  warningSoft: '#FFF0E5',
+  danger: '#B82929',
+  dangerSoft: 'rgba(239, 68, 68, 0.12)',
+  info: '#175F83',
+  infoSoft: '#E5F3FF',
+  tabBarBg: 'rgba(245, 243, 240, 0.98)',
+  heroGradient: ['#F0F0EE', '#F0F0EE', '#F5EFEB'],
+  goldGradient: ['#C34A12', '#AB3A0D'],
   burgundyGradient: ['#722F37', '#4B1C22'],
+  pastelLavender: '#ECE8FF',
+  pastelLavenderStroke: '#6C5CE7',
+  pastelPeach: '#FFF0E5',
+  pastelPeachStroke: '#E07A3F',
+  pastelSky: '#E5F3FF',
+  pastelSkyStroke: '#38A3D1',
+  pastelMint: '#E5F8EE',
+  pastelMintStroke: '#3EB489',
 };
 
 export const SPACING = {

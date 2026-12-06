@@ -7,6 +7,8 @@ android/
 ios/
 *.jks
 *.keystore
+*.apk
+dist-draft/
 *.p8
 *.p12
 *.key

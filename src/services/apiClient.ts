@@ -1,3 +1,4 @@
+import type { PlayerPortalPayload } from '@/utils/playerPortal';
 import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
 
@@ -19,7 +20,6 @@ import type {
   PairingRecord,
   PairingResultCode,
   PaymentGateway,
-  PlayerPortalResponse,
   RankingEntry,
   RoundRecord,
   SiteCmsConfig,
@@ -391,7 +391,7 @@ export const ckcApi = {
     }),
 
   // ---- Authenticated Player Portal & Registration ----
-  getPlayerPortal: () => apiRequest<PlayerPortalResponse>('/api/player/portal', { auth: true }),
+  getPlayerPortal: () => apiRequest<PlayerPortalPayload>('/api/player/portal', { auth: true }),
   updateProfile: (payload: {
     phone: string;
     district: string;
@@ -964,6 +964,30 @@ export const ckcApi = {
       body: {},
       auth: true,
     }),
+  createRazorpayOrder: (payload: { amount: number; currency?: string; receipt?: string }) =>
+    apiRequest<{ order_id: string; amount: number; currency: string; key_id: string }>(
+      '/api/create-order',
+      { method: 'POST', body: payload },
+    ),
+  verifyRazorpayPayment: (payload: {
+    razorpay_order_id: string;
+    razorpay_payment_id: string;
+    razorpay_signature: string;
+    registrationId?: string;
+  }) =>
+    apiRequest<{ ok: boolean; verified: boolean; order_id: string; payment_id: string }>(
+      '/api/verify-payment',
+      { method: 'POST', body: payload },
+    ),
+  retryRazorpayOrder: (payload: { registrationId: string; email?: string }) =>
+    apiRequest<{
+      alreadyPaid?: boolean;
+      reconciled?: boolean;
+      order_id: string;
+      amount?: number;
+      currency?: string;
+      key_id?: string;
+    }>('/api/payments/retry-order', { method: 'POST', body: payload, auth: true }),
   startConnectCall: (callType: 'audio' | 'video') =>
     apiRequest<{ ok: boolean; call: { id: string }; joinUrl: string; livekitToken?: string | null }>(
       '/api/staff/connect/calls/start',

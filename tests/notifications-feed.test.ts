@@ -3,6 +3,7 @@ import test from 'node:test';
 
 import { buildNotificationFeedFromPortal } from '../src/utils/notificationsFeed.ts';
 import type { PlayerPortalResponse } from '../src/types/api.ts';
+import { normalizePlayerPortal } from '../src/utils/playerPortal.ts';
 
 test('buildNotificationFeedFromPortal merges pairings, registrations, announcements, results, and unread flags', () => {
   const mockPortal = {
@@ -85,4 +86,31 @@ test('buildNotificationFeedFromPortal merges pairings, registrations, announceme
   const pairing = feed.find((i) => i.id === 'pairing:pair_1');
   assert.equal(ann?.read, true);
   assert.equal(pairing?.read, false);
+});
+
+test('portal normalizes legacy registration data used by notifications and entry passes', () => {
+  const portal = normalizePlayerPortal({
+    ...({} as PlayerPortalResponse),
+    registrations: [
+      {
+        id: 'reg_1',
+        tournament_id: 't_1',
+        category_id: 'open',
+        category_name: 'Open',
+        payment_status: 'paid_verified',
+        registration_status: 'confirmed',
+        entry_fee_inr: 500,
+        created_at: '2026-12-01T10:00:00.000Z',
+      },
+      { id: 'reg_2', tournamentId: 't_2', registrationStatus: 'pending' },
+    ],
+  });
+
+  const [legacy] = portal.registrations;
+  assert.equal(legacy?.tournamentId, 't_1');
+  assert.equal(legacy?.feeInr, 500);
+  assert.equal(legacy?.createdAtIso, '2026-12-01T10:00:00.000Z');
+  const feed = buildNotificationFeedFromPortal(portal, new Set());
+  assert.match(feed[0]?.body ?? '', /Open.*CONFIRMED \(PAID_VERIFIED\)/);
+  assert.match(feed[1]?.body ?? '', /PENDING \(UNKNOWN\)/);
 });

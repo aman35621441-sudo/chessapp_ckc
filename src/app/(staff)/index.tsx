@@ -5,6 +5,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CkcLogoHeader } from '@/components/CkcLogoHeader';
+import { DashboardSnapshot } from '@/components/DashboardSnapshot';
 import { GlassCard } from '@/components/GlassCard';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { ScreenShell } from '@/components/ScreenShell';
@@ -30,6 +31,8 @@ export default function StaffOperationsOverviewScreen() {
   });
 
   const metrics = overviewQuery.data?.metrics ?? {};
+  const entries = metrics.totalRegistrations ?? 0;
+  const checkedIn = metrics.checkedInCount ?? 0;
 
   return (
     <ScreenShell
@@ -61,7 +64,10 @@ export default function StaffOperationsOverviewScreen() {
 
       <OfflineBanner onRetry={() => overviewQuery.refetch()} />
 
-      <GlassCard goldBorder style={styles.staffCard}>
+      <View style={styles.staffCard}>
+        <Text accessibilityRole="header" style={[styles.staffName, { color: palette.text }]}>
+          Tournament operations
+        </Text>
         <View style={styles.staffTop}>
           <StatusPill label={user?.role || 'Staff'} tone="gold" />
           {user?.designation ? (
@@ -70,52 +76,46 @@ export default function StaffOperationsOverviewScreen() {
             </Text>
           ) : null}
         </View>
-        <Text style={[styles.staffName, { color: palette.text }]}>
+        <Text style={[styles.staffMeta, { color: palette.textMuted }]}>
           {user?.fullName || 'Tournament Official'}
         </Text>
         <Text style={[styles.staffMeta, { color: palette.textMuted }]}>
           Active Permissions: {user?.panelPermissions?.join(', ') || 'Role Default'}
         </Text>
-      </GlassCard>
+      </View>
 
       {overviewQuery.isLoading && !overviewQuery.data ? (
         <SkeletonBlock height={120} />
       ) : (
-        <View style={styles.kpiGrid}>
-          <GlassCard style={styles.kpiTile}>
-            <Text style={[styles.kpiValue, { color: palette.goldBright }]}>
-              {metrics.totalPlayers ?? 0}
-            </Text>
-            <Text style={[styles.kpiLabel, { color: palette.textMuted }]}>Players</Text>
-          </GlassCard>
-          <GlassCard style={styles.kpiTile}>
-            <Text style={[styles.kpiValue, { color: palette.goldBright }]}>
-              {metrics.totalRegistrations ?? 0}
-            </Text>
-            <Text style={[styles.kpiLabel, { color: palette.textMuted }]}>Entries</Text>
-          </GlassCard>
-          <GlassCard style={styles.kpiTile}>
-            <Text style={[styles.kpiValue, { color: palette.success }]}>
-              {metrics.checkedInCount ?? 0}
-            </Text>
-            <Text style={[styles.kpiLabel, { color: palette.textMuted }]}>Checked In</Text>
-          </GlassCard>
-          {caps.canViewFinance ? (
+        <>
+          <DashboardSnapshot
+            title="Operations snapshot"
+            value={entries > 0 ? `${Math.round(100 * checkedIn / entries)}%` : '—'}
+            caption="Entries checked in"
+            metrics={[
+              { label: 'Entries', value: entries },
+              { label: 'Check-ins', value: checkedIn },
+            ]}
+          />
+          <View style={styles.kpiGrid}>
             <GlassCard style={styles.kpiTile}>
-              <Text style={[styles.kpiValue, { color: palette.goldBright }]}>
-                {formatInr(metrics.totalRevenueInr ?? 0)}
+              <Text style={[styles.kpiValue, { color: palette.text }]}>
+                {metrics.totalPlayers ?? 0}
               </Text>
-              <Text style={[styles.kpiLabel, { color: palette.textMuted }]}>Revenue</Text>
+              <Text style={[styles.kpiLabel, { color: palette.textMuted }]}>Players</Text>
             </GlassCard>
-          ) : (
             <GlassCard style={styles.kpiTile}>
-              <Text style={[styles.kpiValue, { color: palette.goldBright }]}>
-                {metrics.activeTournaments ?? 0}
+              <Text style={[styles.kpiValue, { color: palette.text }]}>
+                {caps.canViewFinance
+                  ? formatInr(metrics.totalRevenueInr ?? 0)
+                  : metrics.activeTournaments ?? 0}
               </Text>
-              <Text style={[styles.kpiLabel, { color: palette.textMuted }]}>Events</Text>
+              <Text style={[styles.kpiLabel, { color: palette.textMuted }]}>
+                {caps.canViewFinance ? 'Revenue' : 'Events'}
+              </Text>
             </GlassCard>
-          )}
-        </View>
+          </View>
+        </>
       )}
 
       <Text style={[styles.secHead, { color: palette.text }]}>Desk Shortcuts</Text>
@@ -210,14 +210,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   switchText: { fontSize: 11.5, fontWeight: '800' },
-  staffCard: { gap: 6 },
+  staffCard: { gap: 6, paddingVertical: 6 },
   staffTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   designation: { fontSize: 12.5, fontWeight: '600' },
-  staffName: { fontSize: 19, fontWeight: '800' },
+  staffName: { fontSize: 32, fontWeight: '800', letterSpacing: -1.3 },
   staffMeta: { fontSize: 12 },
   kpiGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  kpiTile: { width: '48.2%', alignItems: 'center', paddingVertical: 14 },
-  kpiValue: { fontSize: 21, fontWeight: '900' },
+  kpiTile: { flex: 1, minWidth: '46%', paddingVertical: 14 },
+  kpiValue: { fontSize: 25, fontWeight: '800', letterSpacing: -0.8 },
   kpiLabel: { fontSize: 12, fontWeight: '600', marginTop: 2 },
   secHead: { fontSize: 16, fontWeight: '800', marginTop: 4 },
   actionsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
