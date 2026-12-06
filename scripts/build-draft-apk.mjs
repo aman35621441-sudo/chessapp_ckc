@@ -28,10 +28,32 @@ execSync(`${npmCmd} test`, { stdio: 'inherit', env });
 console.log('2/4 Prebuilding Android project with preview package (in.chessknightclub.app.preview)...');
 execSync(`${npxCmd} expo prebuild --platform android --clean`, { stdio: 'inherit', env });
 
+if (isWin) {
+  const sdk = env.ANDROID_HOME;
+  if (sdk) {
+    fs.writeFileSync(path.join(root, 'android', 'local.properties'), `sdk.dir=${sdk.replace(/\\/g, '\\\\')}\n`);
+  }
+  const rootGradle = path.join(root, 'android', 'build.gradle');
+  let rg = fs.readFileSync(rootGradle, 'utf8');
+  if (!rg.includes('C:/ckc-cxx/')) {
+    rg += `\nsubprojects { project ->\n  project.plugins.withId('com.android.library') {\n    project.android.externalNativeBuild.cmake.buildStagingDirectory = file("C:/ckc-cxx/\${project.name}")\n  }\n}\n`;
+    fs.writeFileSync(rootGradle, rg);
+  }
+  const appGradle = path.join(root, 'android', 'app', 'build.gradle');
+  let ag = fs.readFileSync(appGradle, 'utf8');
+  if (!ag.includes('C:/ckc-cxx/app')) {
+    ag = ag.replace(
+      /namespace 'in\.chessknightclub\.app[^']*'/,
+      (m) => `${m}\n    externalNativeBuild { cmake { buildStagingDirectory = file("C:/ckc-cxx/app") } }`,
+    );
+    fs.writeFileSync(appGradle, ag);
+  }
+}
+
 console.log('3/4 Compiling preview APK via Gradle...');
 const androidDir = path.join(root, 'android');
 const gradlew = isWin ? 'gradlew.bat' : './gradlew';
-execSync(`${gradlew} assembleRelease`, { cwd: androidDir, stdio: 'inherit', env });
+execSync(`${gradlew} assembleRelease -PreactNativeArchitectures=arm64-v8a`, { cwd: androidDir, stdio: 'inherit', env });
 
 const builtApk = path.join(androidDir, 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk');
 if (!fs.existsSync(builtApk)) {

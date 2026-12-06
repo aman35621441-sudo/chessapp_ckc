@@ -90,7 +90,6 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - uses: android-actions/setup-android@v3
       - run: npm ci
       - name: Prebuild Android native project
         run: npx expo prebuild --platform android --no-install

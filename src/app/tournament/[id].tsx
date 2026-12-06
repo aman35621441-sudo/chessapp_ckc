@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, Linking, StyleSheet, Text, View } from 'react-native';
 
 import { GlassCard } from '@/components/GlassCard';
 import { ScreenShell } from '@/components/ScreenShell';
@@ -8,6 +8,7 @@ import { SkeletonBlock } from '@/components/SkeletonBlock';
 import { SpringButton } from '@/components/SpringButton';
 import { StatusPill } from '@/components/StatusPill';
 import { usePublicTournaments } from '@/hooks/usePortalData';
+import { resolveApiBaseUrl } from '@/services/apiClient';
 import { useAuthStore } from '@/state/authStore';
 import { useTheme } from '@/theme/ThemeProvider';
 import { formatDateShort, formatInr, getCountdownParts } from '@/utils/format';
@@ -109,6 +110,15 @@ export default function TournamentDetailScreen() {
           title="View Live Pairings & Standings"
           variant="outline"
           onPress={() => router.push('/(player)/live')}
+        />
+        <SpringButton
+          title="Download Prospectus (PDF)"
+          variant="outline"
+          onPress={() => {
+            Linking.openURL(
+              `${resolveApiBaseUrl()}/api/tournaments/${encodeURIComponent(tournament.id)}/prospectus`,
+            ).catch(() => undefined);
+          }}
         />
       </GlassCard>
 
