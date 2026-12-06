@@ -5,10 +5,12 @@ import {
   useAudioPlayer,
   useAudioRecorder,
 } from 'expo-audio';
+import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Haptics from 'expo-haptics';
 import * as ImagePicker from 'expo-image-picker';
 import * as Sharing from 'expo-sharing';
+import { VideoView, useVideoPlayer } from 'expo-video';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -136,6 +138,10 @@ export default function CkcConnectScreen() {
   const [selectedMsg, setSelectedMsg] = useState<Record<string, unknown> | null>(null);
   const [forwardingMsg, setForwardingMsg] = useState<Record<string, unknown> | null>(null);
   const [viewerImageUrl, setViewerImageUrl] = useState<string | null>(null);
+  const [viewerVideoUrl, setViewerVideoUrl] = useState<string | null>(null);
+  const videoPlayer = useVideoPlayer(viewerVideoUrl ? { uri: viewerVideoUrl } : null, (p) => {
+    p.play();
+  });
   const [queuedMsgs, setQueuedMsgs] = useState<LocalQueuedMsg[]>([]);
 
   // Modals
@@ -488,6 +494,54 @@ export default function CkcConnectScreen() {
     }
   };
 
+  const handlePickDocument = async () => {
+    if (!activeConvId) return;
+    try {
+      const res = await DocumentPicker.getDocumentAsync({
+        type: [
+          'application/pdf',
+          'application/msword',
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          'application/vnd.ms-excel',
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          'application/vnd.ms-powerpoint',
+          'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          'text/plain',
+          'text/csv',
+          'application/zip',
+          'audio/*',
+        ],
+        copyToCacheDirectory: true,
+      });
+      if (res.canceled || !res.assets[0]) return;
+      const doc = res.assets[0];
+      if ((doc.size ?? 0) > 15 * 1024 * 1024) {
+        Alert.alert('File Too Large', 'Maximum document size is 15 MB.');
+        return;
+      }
+      const b64 = await FileSystem.readAsStringAsync(doc.uri, {
+        encoding: FileSystem.EncodingType.Base64,
+      });
+      await ckcApi.sendConnectV2Message(activeConvId, {
+        clientMsgId: `doc_${Date.now()}`,
+        messageType: 'document',
+        bodyText: draftText.trim() || doc.name,
+        attachments: [
+          {
+            kind: 'document',
+            fileName: doc.name,
+            mimeType: doc.mimeType ?? 'application/octet-stream',
+            dataBase64: b64,
+          },
+        ],
+      });
+      setDraftText('');
+      await Promise.all([refetchMsgs(), refetchBoot()]);
+    } catch (err) {
+      Alert.alert('Document Upload Failed', err instanceof ApiError ? err.message : 'Could not send document.');
+    }
+  };
+
   const handleToggleVoiceRecord = async () => {
     if (!activeConvId) return;
     if (!isRecording) {
@@ -795,6 +849,24 @@ export default function CkcConnectScreen() {
                           </Pressable>
                         );
                       }
+                      if (att.kind === 'video') {
+                        const uri = `${resolveApiBaseUrl()}${att.mediaPath}`;
+                        return (
+                          <Pressable
+                            key={att.id}
+                            onPress={() => setViewerVideoUrl(uri)}
+                            style={styles.docBox}
+                          >
+                            <Ionicons name="videocam" size={20} color={CKC.gold} />
+                            <View style={{ flex: 1 }}>
+                              <Text style={{ color: isMe ? CKC.white : theme.text, fontSize: 12, fontWeight: '600' }} numberOfLines={1}>
+                                {att.fileName}
+                              </Text>
+                              <Text style={{ color: CKC.gold, fontSize: 10 }}>Tap to play video</Text>
+                            </View>
+                          </Pressable>
+                        );
+                      }
                       if (att.kind === 'voice_note') {
                         return (
                           <View key={att.id} style={styles.voiceRow}>
@@ -933,6 +1005,9 @@ export default function CkcConnectScreen() {
           </Pressable>
           <Pressable onPress={() => void handlePickMedia('gallery')} style={styles.compBtn}>
             <Ionicons name="image-outline" size={21} color={CKC.gold} />
+          </Pressable>
+          <Pressable onPress={() => void handlePickDocument()} style={styles.compBtn}>
+            <Ionicons name="document-attach-outline" size={20} color={CKC.gold} />
           </Pressable>
           <Pressable onPress={() => setShowRecordsModal(true)} style={styles.compBtn}>
             <Ionicons name="folder-open-outline" size={20} color={CKC.gold} />
@@ -1154,6 +1229,21 @@ export default function CkcConnectScreen() {
           </View>
         </Modal>
 
+        {/* Fullscreen Video Player */}
+        <Modal visible={Boolean(viewerVideoUrl)} transparent onRequestClose={() => setViewerVideoUrl(null)}>
+          <View style={{ flex: 1, backgroundColor: '#000', justifyContent: 'center', alignItems: 'center' }}>
+            <Pressable
+              onPress={() => setViewerVideoUrl(null)}
+              style={{ position: 'absolute', top: insets.top + 12, right: 16, zIndex: 10, padding: 8 }}
+            >
+              <Ionicons name="close-circle" size={32} color={CKC.white} />
+            </Pressable>
+            {viewerVideoUrl && (
+              <VideoView player={videoPlayer} style={{ width: '100%', height: '70%' }} nativeControls />
+            )}
+          </View>
+        </Modal>
+
         <TeamConnectCallModal
           visible={Boolean(effectiveCall)}
           call={effectiveCall}
@@ -1167,6 +1257,15 @@ export default function CkcConnectScreen() {
             if (incomingCall) setDismissedCallIds((prev) => [...prev, incomingCall.id]);
             setActiveCall(null);
             await refetchBoot();
+          }}
+          onDeclineWithMessage={async (c, reason) => {
+            if (c.startedByUserId) {
+              const dm = await ckcApi.openConnectDm(c.startedByUserId);
+              await ckcApi.sendConnectV2Message(dm.conversation.id, {
+                clientMsgId: `decl_${Date.now()}`,
+                bodyText: reason,
+              });
+            }
           }}
         />
       </KeyboardAvoidingView>

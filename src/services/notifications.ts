@@ -40,6 +40,19 @@ export async function configureNotificationChannel(): Promise<void> {
       vibrationPattern: [0, 220, 120, 220],
       lightColor: '#C8A45D',
     });
+    await setNotificationChannelAsync('ckc_connect_messages', {
+      name: 'CKC Connect Messages',
+      importance: AndroidImportance.HIGH,
+      vibrationPattern: [0, 180, 90, 180],
+      lightColor: '#C8A45D',
+    });
+    await setNotificationChannelAsync('ckc_connect_calls', {
+      name: 'CKC Connect Incoming Calls',
+      importance: AndroidImportance.MAX,
+      vibrationPattern: [0, 500, 300, 500, 300, 500],
+      lightColor: '#722F37',
+      lockscreenVisibility: 1,
+    });
   }
 }
 
