@@ -1003,4 +1003,289 @@ export const ckcApi = {
       `/api/staff/connect/calls/${encodeURIComponent(callId)}/end`,
       { method: 'POST', body: {}, auth: true },
     ),
+
+  // ---- CKC Connect v2 (4-Tab Messaging, Groups, Directory, CKC Records, WebRTC Signaling) ----
+  getConnectV2Bootstrap: () =>
+    apiRequest<{
+      me: {
+        id: string;
+        email: string;
+        fullName: string;
+        role: string;
+        designation: string | null;
+        department: string | null;
+        panelPermissions: string[];
+      };
+      directory: {
+        id: string;
+        fullName: string;
+        email: string;
+        role: string;
+        staffId: string;
+        department: string;
+        designation: string;
+        avatarUrl: string | null;
+        isOnline: boolean;
+        lastSeenAt: string | null;
+      }[];
+      conversations: {
+        id: string;
+        type: 'dm' | 'group' | 'announcement';
+        title: string;
+        description: string | null;
+        department: string | null;
+        avatarUrl: string | null;
+        peerUserId: string | null;
+        adminOnlyPost: boolean;
+        isOfficial: boolean;
+        memberRole: string;
+        memberCount: number;
+        members: { userId: string; role: string; fullName: string; avatarUrl: string | null }[];
+        unreadCount: number;
+        isPinned: boolean;
+        isArchived: boolean;
+        isMuted: boolean;
+        draftText: string;
+        lastMessage: {
+          id: string;
+          senderName: string;
+          messageType: string;
+          bodyText: string;
+          createdAt: string;
+        } | null;
+        lastMessageAt: string;
+      }[];
+      callHistory: {
+        id: string;
+        call_id: string;
+        peer_user_id: string | null;
+        peer_name: string;
+        conversation_id: string | null;
+        direction: 'incoming' | 'outgoing';
+        call_type: 'audio' | 'video';
+        is_group: boolean;
+        status: string;
+        duration_sec: number;
+        created_at: string;
+      }[];
+      activeCalls: {
+        id: string;
+        conversation_id: string | null;
+        caller_user_id: string;
+        caller_name: string;
+        call_type: 'audio' | 'video';
+        is_group: boolean;
+        status: string;
+        ice_servers_json: { urls: string | string[] }[];
+        participants_json: { userId: string; name: string; role: string; status: string }[];
+        started_at: string;
+        timeout_at: string | null;
+      }[];
+      preferences: {
+        showOnlineStatus: boolean;
+        showLastSeen: boolean;
+        showReadReceipts: boolean;
+        voiceRingtone: string;
+        videoRingtone: string;
+        messageSound: string;
+        groupSound: string;
+        vibrate: boolean;
+        silentMode: boolean;
+      };
+    }>('/api/staff/connect/v2/bootstrap', { auth: true }),
+
+  openConnectDm: (peerUserId: string) =>
+    apiRequest<{ conversation: { id: string; type: string }; created: boolean }>(
+      '/api/staff/connect/v2/dm',
+      { method: 'POST', body: { peerUserId }, auth: true },
+    ),
+
+  createConnectGroup: (payload: {
+    title: string;
+    description?: string;
+    department?: string;
+    memberIds: string[];
+    adminOnlyPost?: boolean;
+  }) =>
+    apiRequest<{ conversation: { id: string; title: string } }>(
+      '/api/staff/connect/v2/groups',
+      { method: 'POST', body: payload, auth: true },
+    ),
+
+  updateConnectGroup: (
+    conversationId: string,
+    payload: {
+      title?: string;
+      description?: string;
+      adminOnlyPost?: boolean;
+      addMemberIds?: string[];
+      removeMemberIds?: string[];
+      leaveGroup?: boolean;
+    },
+  ) =>
+    apiRequest<{ ok: boolean; left?: boolean }>(
+      `/api/staff/connect/v2/groups/${encodeURIComponent(conversationId)}`,
+      { method: 'PATCH', body: payload, auth: true },
+    ),
+
+  getConnectV2Messages: (conversationId: string, before?: string, limit = 40) => {
+    const params = new URLSearchParams({ limit: String(limit) });
+    if (before) params.set('before', before);
+    return apiRequest<{
+      messages: {
+        id: string;
+        conversationId: string;
+        senderUserId: string;
+        senderName: string;
+        senderRole: string;
+        messageType: string;
+        bodyText: string;
+        replyToId: string | null;
+        forwardedFromId: string | null;
+        attachments: {
+          id: string;
+          kind: 'image' | 'video' | 'document' | 'voice_note';
+          fileName: string;
+          mimeType: string;
+          sizeBytes: number;
+          durationSec?: number | null;
+          mediaPath: string;
+        }[];
+        recordRef: {
+          recordType: string;
+          recordId: string;
+          title: string;
+          subtitle: string;
+          targetRoute: string;
+        } | null;
+        reactions: Record<string, string[]>;
+        mentions: string[];
+        isPinned: boolean;
+        isEdited: boolean;
+        isDeleted: boolean;
+        isStarred: boolean;
+        deliveryStatus: 'sent' | 'delivered' | 'read';
+        createdAt: string;
+        updatedAt: string;
+      }[];
+    }>(`/api/staff/connect/v2/conversations/${encodeURIComponent(conversationId)}/messages?${params.toString()}`, {
+      auth: true,
+    });
+  },
+
+  sendConnectV2Message: (
+    conversationId: string,
+    payload: {
+      clientMsgId: string;
+      messageType?: string;
+      bodyText?: string;
+      replyToId?: string | null;
+      forwardedFromId?: string | null;
+      mentions?: string[];
+      recordRef?: Record<string, unknown> | null;
+      attachments?: {
+        kind: 'image' | 'video' | 'document' | 'voice_note';
+        fileName: string;
+        mimeType: string;
+        dataBase64: string;
+        durationSec?: number;
+      }[];
+    },
+  ) =>
+    apiRequest<{ message: Record<string, unknown>; deduplicated?: boolean }>(
+      `/api/staff/connect/v2/conversations/${encodeURIComponent(conversationId)}/messages`,
+      { method: 'POST', body: payload, auth: true },
+    ),
+
+  markConnectV2Read: (conversationId: string) =>
+    apiRequest<{ ok: boolean }>(
+      `/api/staff/connect/v2/conversations/${encodeURIComponent(conversationId)}/read`,
+      { method: 'POST', body: {}, auth: true },
+    ),
+
+  patchConnectV2Message: (
+    messageId: string,
+    payload: {
+      action: 'edit' | 'react' | 'pin' | 'star' | 'delete_for_me' | 'delete_for_everyone';
+      bodyText?: string;
+      emoji?: string;
+    },
+  ) =>
+    apiRequest<{ ok: boolean; isStarred?: boolean; isPinned?: boolean }>(
+      `/api/staff/connect/v2/messages/${encodeURIComponent(messageId)}`,
+      { method: 'PATCH', body: payload, auth: true },
+    ),
+
+  updateConnectV2ConversationPrefs: (
+    conversationId: string,
+    payload: { isPinned?: boolean; isArchived?: boolean; isMuted?: boolean; draftText?: string },
+  ) =>
+    apiRequest<{ ok: boolean }>(
+      `/api/staff/connect/v2/conversations/${encodeURIComponent(conversationId)}/preferences`,
+      { method: 'PATCH', body: payload, auth: true },
+    ),
+
+  searchConnectV2Records: (q?: string) =>
+    apiRequest<{
+      records: {
+        recordType: string;
+        recordId: string;
+        title: string;
+        subtitle: string;
+        targetRoute: string;
+      }[];
+    }>(`/api/staff/connect/v2/records/search${q ? `?q=${encodeURIComponent(q)}` : ''}`, { auth: true }),
+
+  initiateConnectV2Call: (payload: {
+    conversationId?: string;
+    calleeUserIds: string[];
+    callType: 'audio' | 'video';
+    isGroup?: boolean;
+  }) =>
+    apiRequest<{ call: Record<string, unknown>; iceServers: { urls: string | string[] }[] }>(
+      '/api/staff/connect/v2/calls/initiate',
+      { method: 'POST', body: payload, auth: true },
+    ),
+
+  signalConnectV2Call: (
+    callId: string,
+    payload: {
+      signalType: 'offer' | 'answer' | 'ice' | 'ringing_ack' | 'state';
+      toUserId?: string;
+      status?: string;
+      payload?: Record<string, unknown>;
+    },
+  ) =>
+    apiRequest<{ ok: boolean }>(
+      `/api/staff/connect/v2/calls/${encodeURIComponent(callId)}/signal`,
+      { method: 'POST', body: payload, auth: true },
+    ),
+
+  pollConnectV2CallSignals: (callId: string, sinceId = 0) =>
+    apiRequest<{ call: Record<string, unknown> | null; signals: Record<string, unknown>[] }>(
+      `/api/staff/connect/v2/calls/${encodeURIComponent(callId)}/signals?sinceId=${sinceId}`,
+      { auth: true },
+    ),
+
+  deleteConnectV2CallHistory: (historyId: string) =>
+    apiRequest<{ ok: boolean }>(
+      `/api/staff/connect/v2/calls/history/${encodeURIComponent(historyId)}`,
+      { method: 'DELETE', auth: true },
+    ),
+
+  updateConnectV2Preferences: (payload: {
+    showOnlineStatus?: boolean;
+    showLastSeen?: boolean;
+    showReadReceipts?: boolean;
+    voiceRingtone?: string;
+    videoRingtone?: string;
+    messageSound?: string;
+    groupSound?: string;
+    vibrate?: boolean;
+    silentMode?: boolean;
+  }) =>
+    apiRequest<{ ok: boolean }>(
+      '/api/staff/connect/v2/preferences',
+      { method: 'PATCH', body: payload, auth: true },
+    ),
 };

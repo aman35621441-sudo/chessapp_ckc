@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ckcApi } from '@/services/apiClient';
 import { getInitials } from '@/utils/format';
 
 export interface ActiveCallSession {
@@ -21,6 +22,9 @@ export interface ActiveCallSession {
   roomName: string;
   callType: 'audio' | 'video';
   startedByName: string;
+  startedByUserId?: string;
+  isIncoming?: boolean;
+  status?: string;
   participants: { userId: string; name: string; role: string }[];
   startedAt: string;
 }
@@ -47,6 +51,37 @@ export function TeamConnectCallModal({
   const [facing, setFacing] = useState<'front' | 'back'>('front');
   const [elapsedSec, setElapsedSec] = useState(0);
   const [ending, setEnding] = useState(false);
+  const [answeredCallId, setAnsweredCallId] = useState<string | null>(null);
+  const [polledState, setPolledState] = useState<string | null>(null);
+  const answered = !call?.isIncoming || answeredCallId === call?.id;
+  const callState = polledState ?? call?.status ?? (call?.isIncoming ? 'ringing' : 'initiated');
+
+  // Poll call state & vibrate while ringing
+  useEffect(() => {
+    if (!visible || !call) return;
+    const poll = setInterval(() => {
+      ckcApi
+        .pollConnectV2CallSignals(call.id)
+        .then((res) => {
+          const st = String((res.call as { status?: string } | null)?.status ?? '');
+          if (st) setPolledState(st);
+          if (['ended', 'declined', 'cancelled', 'missed', 'busy', 'failed'].includes(st)) {
+            onLeave();
+          }
+        })
+        .catch(() => undefined);
+    }, 2500);
+    return () => clearInterval(poll);
+  }, [visible, call, onLeave]);
+
+  useEffect(() => {
+    if (!visible || !call || answered || !call.isIncoming) return;
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => undefined);
+    const vib = setInterval(() => {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => undefined);
+    }, 1800);
+    return () => clearInterval(vib);
+  }, [visible, call, answered]);
 
   useEffect(() => {
     if (!visible || !call) return;
@@ -133,9 +168,21 @@ export function TeamConnectCallModal({
                   <Text style={styles.avatarText}>{getInitials(call.startedByName)}</Text>
                 </View>
               </View>
-              <Text style={styles.audioTitle}>CKC Team Connect Room</Text>
+              <Text style={styles.audioTitle}>
+                {call.isIncoming && !answered
+                  ? `Incoming ${call.callType === 'video' ? 'Video' : 'Voice'} Call`
+                  : callState === 'ringing'
+                    ? 'Ringing...'
+                    : callState === 'initiated' || callState === 'connecting'
+                      ? 'Connecting...'
+                      : 'CKC Connect Call'}
+              </Text>
               <Text style={styles.audioSub}>
-                {micMuted ? 'Microphone muted' : 'Encrypted in-app audio channel active'}
+                {call.isIncoming && !answered
+                  ? `${call.startedByName} is calling you`
+                  : micMuted
+                    ? 'Microphone muted'
+                    : 'CKC internal staff audio channel'}
               </Text>
             </View>
           )}
@@ -162,6 +209,31 @@ export function TeamConnectCallModal({
         </View>
 
         {/* Bottom Glass Controls */}
+        {call.isIncoming && !answered ? (
+          <View style={styles.controlsDock}>
+            <Pressable
+              onPress={async () => {
+                await ckcApi.signalConnectV2Call(call.id, { signalType: 'state', status: 'declined' }).catch(() => undefined);
+                onLeave();
+              }}
+              style={styles.endBtn}
+            >
+              <Ionicons name="close" size={24} color="#FFFFFF" />
+              <Text style={styles.controlLabel}>Decline</Text>
+            </Pressable>
+            <Pressable
+              onPress={async () => {
+                setAnsweredCallId(call.id);
+                setPolledState('connected');
+                await ckcApi.signalConnectV2Call(call.id, { signalType: 'state', status: 'connected' }).catch(() => undefined);
+              }}
+              style={[styles.endBtn, { backgroundColor: '#16A34A' }]}
+            >
+              <Ionicons name="call" size={24} color="#FFFFFF" />
+              <Text style={styles.controlLabel}>Accept</Text>
+            </Pressable>
+          </View>
+        ) : (
         <View style={styles.controlsDock}>
           <Pressable
             onPress={() => {
@@ -205,6 +277,7 @@ export function TeamConnectCallModal({
             <Text style={styles.controlLabel}>End</Text>
           </Pressable>
         </View>
+        )}
       </LinearGradient>
     </Modal>
   );
