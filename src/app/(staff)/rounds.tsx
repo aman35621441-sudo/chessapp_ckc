@@ -359,19 +359,21 @@ export default function StaffRoundsManagerScreen() {
               return (
                 <Pressable
                   key={r.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
                   onPress={() => setActiveRoundId(r.id)}
                   style={[
                     styles.pill,
                     {
-                      backgroundColor: active ? palette.gold : palette.surface,
-                      borderColor: active ? palette.gold : palette.border,
+                      backgroundColor: active ? palette.text : palette.surface,
+                      borderColor: active ? palette.text : palette.border,
                     },
                   ]}
                 >
                   <Text
                     style={[
                       styles.pillText,
-                      { color: active ? '#171717' : palette.text },
+                      { color: active ? palette.bg : palette.text },
                     ]}
                   >
                     R{r.roundNumber} ({r.isPublished ? 'LIVE' : 'DRAFT'})
@@ -421,19 +423,21 @@ export default function StaffRoundsManagerScreen() {
                 return (
                   <Pressable
                     key={code}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
                     onPress={() => handleSetResult(p.id, code)}
                     style={[
                       styles.scoreBtn,
                       {
-                        backgroundColor: selected ? palette.gold : palette.surface,
-                        borderColor: selected ? palette.gold : palette.border,
+                        backgroundColor: selected ? palette.text : palette.surface,
+                        borderColor: selected ? palette.text : palette.border,
                       },
                     ]}
                   >
                     <Text
                       style={[
                         styles.scoreText,
-                        { color: selected ? '#171717' : palette.text },
+                        { color: selected ? palette.bg : palette.text },
                       ]}
                     >
                       {code}

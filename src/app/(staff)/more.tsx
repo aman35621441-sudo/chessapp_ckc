@@ -210,14 +210,16 @@ export default function StaffMoreToolsScreen() {
       <AboutApplicationCard />
 
       <GlassCard style={styles.card}>
-        <SpringButton
-          title="Switch to Player Workspace"
-          variant="outline"
-          onPress={() => {
-            switchWorkspace('player');
-            router.replace('/(player)');
-          }}
-        />
+        {user?.role !== 'admin' ? (
+          <SpringButton
+            title="Switch to Player Workspace"
+            variant="outline"
+            onPress={() => {
+              switchWorkspace('player');
+              router.replace('/(player)');
+            }}
+          />
+        ) : null}
         <SpringButton
           title="Sign Out"
           variant="ghost"

@@ -181,7 +181,7 @@ export default function LiveCentreScreen() {
 
       {/* Sub-Navigation */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        <View style={styles.hList}>
+        <View style={[styles.hList, styles.segmentedTabs, { backgroundColor: palette.surface }]}>
           {(
             [
               { id: 'overview', label: 'Overview' },
@@ -195,19 +195,21 @@ export default function LiveCentreScreen() {
             return (
               <Pressable
                 key={tab.id}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
                 onPress={() => setActiveTab(tab.id)}
                 style={[
                   styles.subTab,
                   {
-                    backgroundColor: active ? palette.gold : palette.surface,
-                    borderColor: active ? palette.gold : palette.border,
+                    backgroundColor: active ? palette.text : palette.surface,
+                    borderColor: active ? palette.text : palette.border,
                   },
                 ]}
               >
                 <Text
                   style={[
                     styles.subTabText,
-                    { color: active ? '#171717' : palette.textMuted },
+                    { color: active ? palette.bg : palette.text },
                   ]}
                 >
                   {tab.label}
@@ -392,6 +394,7 @@ export default function LiveCentreScreen() {
 }
 
 const styles = StyleSheet.create({
+  segmentedTabs: { padding: 5, borderRadius: 999 },
   hList: {
     flexDirection: 'row',
     gap: 8,

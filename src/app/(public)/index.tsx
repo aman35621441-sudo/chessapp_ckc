@@ -1,13 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import React from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useRef } from 'react';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { CkcLogoHeader } from '@/components/CkcLogoHeader';
+import { DashboardSnapshot } from '@/components/DashboardSnapshot';
 import { GlassCard } from '@/components/GlassCard';
 import { OfflineBanner } from '@/components/OfflineBanner';
+import { PastelOverviewCard } from '@/components/PastelOverviewCard';
 import { ScreenShell } from '@/components/ScreenShell';
+import { SkeletonBlock } from '@/components/SkeletonBlock';
 import { SpringButton } from '@/components/SpringButton';
 import { StatusPill } from '@/components/StatusPill';
 import { usePublicTournaments } from '@/hooks/usePortalData';
@@ -19,8 +22,10 @@ import { formatDateShort } from '@/utils/format';
 export default function PublicClubHomeScreen() {
   const { palette } = useTheme();
   const router = useRouter();
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const announcementsOffset = useRef(0);
   const control = useAppControlStore((s) => s.control);
-  const { data: tournaments = [], refetch: refetchTournaments, isRefetching } =
+  const { data: tournaments = [], refetch: refetchTournaments, isRefetching, isLoading } =
     usePublicTournaments();
 
   const announcementsQuery = useQuery({
@@ -34,10 +39,12 @@ export default function PublicClubHomeScreen() {
 
   const upcoming = tournaments[0];
   const articles = (blogQuery.data?.articles ?? []).slice(0, 3);
-  const notices = (announcementsQuery.data?.announcements ?? []).slice(0, 3);
+  const featuredArticle = articles[0];
+  const notices = announcementsQuery.data?.announcements ?? [];
 
   return (
     <ScreenShell
+      scrollRef={scrollRef}
       refreshing={isRefetching}
       onRefresh={() => {
         refetchTournaments();
@@ -48,6 +55,7 @@ export default function PublicClubHomeScreen() {
     >
       <CkcLogoHeader
         size="sm"
+        showTagline={false}
         rightSlot={
           <Pressable
             onPress={() => router.push('/auth/sign-in')}
@@ -62,6 +70,52 @@ export default function PublicClubHomeScreen() {
       />
 
       <OfflineBanner onRetry={() => refetchTournaments()} />
+
+      <View style={styles.intro}>
+        <Text accessibilityRole="header" style={[styles.heroTitle, { color: palette.text }]}>
+          {control.heroTitle}
+        </Text>
+        <Text style={[styles.heroSub, { color: palette.textMuted }]}>
+          {control.heroSubtitle}
+        </Text>
+      </View>
+
+      {isLoading || announcementsQuery.isPending || blogQuery.isPending ? (
+        <SkeletonBlock height={158} />
+      ) : (
+        <DashboardSnapshot
+          title="Club snapshot"
+          value={tournaments.length}
+          caption="Events in the calendar"
+          metrics={[
+            { label: 'Events', value: tournaments.length },
+            { label: 'Notices', value: announcementsQuery.data?.announcements.length ?? 0 },
+            { label: 'Articles', value: blogQuery.data?.articles.length ?? 0 },
+          ]}
+          onPress={() => router.push('/(public)/tournaments')}
+        />
+      )}
+
+      <View style={styles.overviewSection}>
+        <View style={styles.overviewGrid}>
+          <PastelOverviewCard
+            value={announcementsQuery.data?.announcements.length ?? 0}
+            label="Notices"
+            tone="peach"
+            onPress={notices.length > 0
+              ? () => scrollRef.current?.scrollTo({ y: announcementsOffset.current, animated: true })
+              : undefined}
+          />
+          <PastelOverviewCard
+            value={blogQuery.data?.articles.length ?? 0}
+            label="Articles"
+            tone="sky"
+            onPress={featuredArticle?.slug
+              ? () => router.push({ pathname: '/article/[slug]', params: { slug: featuredArticle.slug } })
+              : undefined}
+          />
+        </View>
+      </View>
 
       {control.announcementBannerEnabled && control.announcementBannerText ? (
         <GlassCard
@@ -79,14 +133,8 @@ export default function PublicClubHomeScreen() {
         </GlassCard>
       ) : null}
 
-      <GlassCard goldBorder style={styles.hero}>
-        <StatusPill label={control.heroBadge || 'Guest Preview Mode'} tone="gold" />
-        <Text style={[styles.heroTitle, { color: palette.text }]}>
-          {control.heroTitle}
-        </Text>
-        <Text style={[styles.heroSub, { color: palette.textMuted }]}>
-          {control.heroSubtitle}
-        </Text>
+      <GlassCard style={styles.hero}>
+        {control.heroBadge ? <StatusPill label={control.heroBadge} tone="gold" /> : null}
         <View style={styles.heroBtns}>
           <View style={styles.btnHalf}>
             <SpringButton
@@ -98,7 +146,7 @@ export default function PublicClubHomeScreen() {
             <View style={styles.btnHalf}>
               <SpringButton
                 title="Create ID"
-                variant="burgundy"
+                variant="outline"
                 onPress={() => router.push('/auth/sign-up')}
               />
             </View>
@@ -137,17 +185,24 @@ export default function PublicClubHomeScreen() {
       </View>
 
       {notices.length > 0 ? (
-        <>
-          <Text style={[styles.secHead, { color: palette.text }]}>Announcements</Text>
+        <View
+          onLayout={(event) => { announcementsOffset.current = event.nativeEvent.layout.y; }}
+          style={styles.noticeSection}
+        >
+          <Text accessibilityRole="header" style={[styles.secHead, { color: palette.text }]}>
+            Announcements
+          </Text>
           {notices.map((n) => (
             <GlassCard key={n.id} style={styles.card}>
               <Text style={[styles.noticeTitle, { color: palette.text }]}>{n.title}</Text>
-              <Text style={[styles.cardSub, { color: palette.textMuted }]}>
-                {n.message}
-              </Text>
+              {n.message || n.summary ? (
+                <Text style={[styles.cardSub, { color: palette.textMuted }]}>
+                  {n.message || n.summary}
+                </Text>
+              ) : null}
             </GlassCard>
           ))}
-        </>
+        </View>
       ) : null}
 
       {articles.length > 0 ? (
@@ -191,7 +246,8 @@ const styles = StyleSheet.create({
   },
   loginText: { fontSize: 12.5, fontWeight: '800' },
   hero: { gap: 12 },
-  heroTitle: { fontSize: 21, fontWeight: '800', lineHeight: 27 },
+  intro: { gap: 5, paddingVertical: 8 },
+  heroTitle: { fontSize: 33, fontWeight: '800', letterSpacing: -1.4 },
   heroSub: { fontSize: 13.5, lineHeight: 20 },
   heroBtns: { flexDirection: 'row', gap: 10 },
   btnHalf: { flex: 1 },
@@ -203,6 +259,9 @@ const styles = StyleSheet.create({
   toolTile: { flex: 1, alignItems: 'center', gap: 6, paddingVertical: 14 },
   toolTitle: { fontSize: 13.5, fontWeight: '700' },
   secHead: { fontSize: 16, fontWeight: '800', marginTop: 4 },
+  overviewSection: { gap: 10 },
+  overviewGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  noticeSection: { gap: 10 },
   noticeTitle: { fontSize: 15, fontWeight: '700' },
   cover: { width: '100%', height: 132, borderRadius: 12, marginBottom: 4 },
 });

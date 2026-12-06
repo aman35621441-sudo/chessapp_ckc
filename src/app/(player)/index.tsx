@@ -4,8 +4,10 @@ import React from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CkcLogoHeader } from '@/components/CkcLogoHeader';
+import { DashboardSnapshot } from '@/components/DashboardSnapshot';
 import { GlassCard } from '@/components/GlassCard';
 import { OfflineBanner } from '@/components/OfflineBanner';
+import { PastelOverviewCard } from '@/components/PastelOverviewCard';
 import { ScreenShell } from '@/components/ScreenShell';
 import { SkeletonBlock } from '@/components/SkeletonBlock';
 import { SpringButton } from '@/components/SpringButton';
@@ -46,6 +48,7 @@ export default function PlayerHomeScreen() {
     >
       <CkcLogoHeader
         size="sm"
+        showTagline={false}
         rightSlot={
           <View style={styles.topActions}>
             {staffCapable ? (
@@ -60,7 +63,7 @@ export default function PlayerHomeScreen() {
                 ]}
               >
                 <Ionicons name="shield-checkmark-outline" size={14} color={palette.goldBright} />
-                <Text style={[styles.staffChipText, { color: palette.ivory }]}>
+                <Text style={[styles.staffChipText, { color: palette.text }]}>
                   Staff Ops
                 </Text>
               </Pressable>
@@ -85,8 +88,7 @@ export default function PlayerHomeScreen() {
 
       <OfflineBanner onRetry={() => refetch()} />
 
-      {/* Identity Hero Card */}
-      <GlassCard goldBorder style={styles.identityCard}>
+      <View style={styles.identityCard}>
         <View style={styles.identityRow}>
           {profile?.photoUrl ? (
             <Image source={{ uri: profile.photoUrl }} style={styles.avatarImg} />
@@ -104,7 +106,7 @@ export default function PlayerHomeScreen() {
           )}
           <View style={styles.identityInfo}>
             <Text style={[styles.playerName, { color: palette.text }]} numberOfLines={1}>
-              {profile?.fullName || 'Chess Knight Player'}
+              {profile?.firstName ? `Hey, ${profile.firstName}` : profile?.fullName || 'Player home'}
             </Text>
             <View style={styles.badgeRow}>
               <StatusPill label={profile?.ckcPlayerId || 'CKC ID Pending'} tone="gold" />
@@ -116,7 +118,51 @@ export default function PlayerHomeScreen() {
             </View>
           </View>
         </View>
-      </GlassCard>
+      </View>
+
+      {isLoading && !portal ? (
+        <SkeletonBlock height={158} />
+      ) : (
+        <DashboardSnapshot
+          title="Player snapshot"
+          value={openTournaments.length}
+          caption="Open events"
+          metrics={[
+            { label: 'Passes', value: portal?.registrations?.length ?? 0 },
+            { label: 'Results', value: portal?.results?.length ?? 0 },
+            { label: 'Alerts', value: unreadCount },
+          ]}
+          onPress={() => router.push('/(player)/tournaments')}
+        />
+      )}
+      <View style={styles.overviewSection}>
+        <View style={styles.overviewGrid}>
+          <PastelOverviewCard
+            value={openTournaments.length}
+            label="Events"
+            tone="lavender"
+            onPress={() => router.push('/(player)/tournaments')}
+          />
+          <PastelOverviewCard
+            value={unreadCount}
+            label="Unread Alerts"
+            tone="peach"
+            onPress={() => router.push('/notifications')}
+          />
+          <PastelOverviewCard
+            value={portal?.registrations?.length ?? 0}
+            label="My Passes"
+            tone="sky"
+            onPress={() => router.push('/(player)/wallet')}
+          />
+          <PastelOverviewCard
+            value={portal?.results?.length ?? 0}
+            label="Results"
+            tone="mint"
+            onPress={() => router.push('/(player)/live')}
+          />
+        </View>
+      </View>
 
       {/* My Match & Table Seating Card */}
       {mySeating ? (
@@ -161,36 +207,6 @@ export default function PlayerHomeScreen() {
           </Text>
         </GlassCard>
       ) : null}
-
-      {/* Stats Strip */}
-      {isLoading && !portal ? (
-        <View style={styles.statsGrid}>
-          <SkeletonBlock height={76} style={styles.statSkeleton} />
-          <SkeletonBlock height={76} style={styles.statSkeleton} />
-          <SkeletonBlock height={76} style={styles.statSkeleton} />
-        </View>
-      ) : (
-        <View style={styles.statsGrid}>
-          <GlassCard style={styles.statCard}>
-            <Text style={[styles.statValue, { color: palette.goldBright }]}>
-              {portal?.registrations?.length ?? 0}
-            </Text>
-            <Text style={[styles.statLabel, { color: palette.textMuted }]}>Entries</Text>
-          </GlassCard>
-          <GlassCard style={styles.statCard}>
-            <Text style={[styles.statValue, { color: palette.goldBright }]}>
-              {portal?.results?.length ?? 0}
-            </Text>
-            <Text style={[styles.statLabel, { color: palette.textMuted }]}>Results</Text>
-          </GlassCard>
-          <GlassCard style={styles.statCard}>
-            <Text style={[styles.statValue, { color: palette.goldBright }]}>
-              {portal?.academyPuzzleScore ?? 0}
-            </Text>
-            <Text style={[styles.statLabel, { color: palette.textMuted }]}>Tactics XP</Text>
-          </GlassCard>
-        </View>
-      )}
 
       {/* Featured Tournament */}
       {featured ? (
@@ -241,6 +257,9 @@ export default function PlayerHomeScreen() {
         >
           <Ionicons name="school-outline" size={24} color={palette.gold} />
           <Text style={[styles.quickTitle, { color: palette.text }]}>CKC Academy</Text>
+          <Text style={[styles.quickSub, { color: palette.textMuted }]}>
+            {portal?.academyPuzzleScore ?? 0} Tactics XP
+          </Text>
         </GlassCard>
 
         <GlassCard
@@ -316,9 +335,9 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   bellBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -332,7 +351,7 @@ const styles = StyleSheet.create({
     borderRadius: 99,
   },
   identityCard: {
-    paddingVertical: 16,
+    paddingVertical: 8,
   },
   identityRow: {
     flexDirection: 'row',
@@ -342,12 +361,12 @@ const styles = StyleSheet.create({
   avatarImg: {
     width: 58,
     height: 58,
-    borderRadius: 18,
+    borderRadius: 29,
   },
   avatarFallback: {
     width: 58,
     height: 58,
-    borderRadius: 18,
+    borderRadius: 29,
     borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
@@ -360,13 +379,10 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 4,
   },
-  greeting: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
   playerName: {
-    fontSize: 19,
+    fontSize: 31,
     fontWeight: '800',
+    letterSpacing: -1.3,
   },
   badgeRow: {
     flexDirection: 'row',
@@ -394,28 +410,6 @@ const styles = StyleSheet.create({
   },
   matchSub: {
     fontSize: 12.5,
-    marginTop: 2,
-  },
-  statsGrid: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  statSkeleton: {
-    flex: 1,
-  },
-  statCard: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: 14,
-    paddingHorizontal: 8,
-  },
-  statValue: {
-    fontSize: 22,
-    fontWeight: '900',
-  },
-  statLabel: {
-    fontSize: 11.5,
-    fontWeight: '600',
     marginTop: 2,
   },
   featuredCard: {
@@ -447,6 +441,14 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '800',
     letterSpacing: 0.3,
+  },
+  overviewSection: {
+    gap: 10,
+  },
+  overviewGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
   },
   seeAll: {
     fontSize: 13,

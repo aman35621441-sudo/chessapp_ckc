@@ -12,7 +12,14 @@ import { usePlayerPortal, usePublicTournaments } from '@/hooks/usePortalData';
 import { useTheme } from '@/theme/ThemeProvider';
 import { formatDateShort, formatInr } from '@/utils/format';
 
-type StatusFilter = 'all' | 'open' | 'live' | 'completed';
+const FILTERS = [
+  { key: 'all', label: 'All' },
+  { key: 'open', label: 'Open' },
+  { key: 'live', label: 'Live' },
+  { key: 'completed', label: 'Completed' },
+] as const;
+
+type StatusFilter = (typeof FILTERS)[number]['key'];
 
 export default function PlayerTournamentsScreen() {
   const { palette } = useTheme();
@@ -81,27 +88,29 @@ export default function PlayerTournamentsScreen() {
       </View>
 
       <View style={styles.filterRow}>
-        {(['all', 'open', 'live', 'completed'] as StatusFilter[]).map((key) => {
+        {FILTERS.map(({ key, label }) => {
           const active = filter === key;
           return (
             <Pressable
               key={key}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
               onPress={() => setFilter(key)}
               style={[
                 styles.chip,
                 {
-                  backgroundColor: active ? palette.goldSoft : palette.surface,
-                  borderColor: active ? palette.borderGold : palette.border,
+                  backgroundColor: active ? palette.text : palette.surface,
+                  borderColor: active ? palette.text : palette.border,
                 },
               ]}
             >
               <Text
                 style={[
                   styles.chipText,
-                  { color: active ? palette.goldBright : palette.textMuted },
+                  { color: active ? palette.bg : palette.text },
                 ]}
               >
-                {key.toUpperCase()}
+                {label}
               </Text>
             </Pressable>
           );
@@ -120,7 +129,7 @@ export default function PlayerTournamentsScreen() {
           </Text>
         </GlassCard>
       ) : (
-        filtered.map((item) => {
+        filtered.map((item, index) => {
           const regStatus = registeredMap.get(item.id);
           const minFee =
             item.categories.length > 0
@@ -128,43 +137,50 @@ export default function PlayerTournamentsScreen() {
               : (item.entryFeeInr ?? 0);
 
           return (
-            <GlassCard
-              key={item.id}
-              goldBorder={Boolean(regStatus)}
-              onPress={() =>
-                router.push({ pathname: '/tournament/[id]', params: { id: item.id } })
-              }
-              style={styles.card}
-            >
-              {item.posterUrl ? (
-                <Image
-                  source={{ uri: item.posterUrl }}
-                  style={styles.poster}
-                  resizeMode="cover"
-                />
-              ) : null}
-
-              <View style={styles.badges}>
-                <StatusPill label={item.status} />
-                {regStatus ? (
-                  <StatusPill label={`Entry: ${regStatus}`} tone="success" />
+            <View key={item.id} style={styles.timelineRow}>
+              <View style={styles.timelineRail} importantForAccessibility="no">
+                {index < filtered.length - 1 ? (
+                  <View style={[styles.timelineLine, { backgroundColor: palette.borderGold }]} />
                 ) : null}
+                <View style={[styles.timelineDot, { borderColor: palette.gold, backgroundColor: palette.goldSoft }]} />
               </View>
+              <GlassCard
+                goldBorder={Boolean(regStatus)}
+                onPress={() =>
+                  router.push({ pathname: '/tournament/[id]', params: { id: item.id } })
+                }
+                style={styles.card}
+              >
+                {item.posterUrl ? (
+                  <Image
+                    source={{ uri: item.posterUrl }}
+                    style={styles.poster}
+                    resizeMode="cover"
+                  />
+                ) : null}
 
-              <Text style={[styles.title, { color: palette.text }]}>{item.title}</Text>
-              <Text style={[styles.meta, { color: palette.textMuted }]}>
-                {item.venue} • {item.startDateLabel || formatDateShort(item.startDateIso ?? item.startDate)}
-              </Text>
+                <View style={styles.badges}>
+                  <StatusPill label={item.status} />
+                  {regStatus ? (
+                    <StatusPill label={`Entry: ${regStatus}`} tone="success" />
+                  ) : null}
+                </View>
 
-              <View style={styles.bottomRow}>
-                <Text style={[styles.fee, { color: palette.goldBright }]}>
-                  {minFee > 0 ? `From ${formatInr(minFee)}` : 'Free Entry'}
+                <Text style={[styles.title, { color: palette.text }]}>{item.title}</Text>
+                <Text style={[styles.meta, { color: palette.textMuted }]}>
+                  {item.venue} • {item.startDateLabel || formatDateShort(item.startDateIso ?? item.startDate)}
                 </Text>
-                <Text style={[styles.catCount, { color: palette.textMuted }]}>
-                  {item.categories.length} Categories →
-                </Text>
-              </View>
-            </GlassCard>
+
+                <View style={styles.bottomRow}>
+                  <Text style={[styles.fee, { color: palette.goldBright }]}>
+                    {minFee > 0 ? `From ${formatInr(minFee)}` : 'Free Entry'}
+                  </Text>
+                  <Text style={[styles.catCount, { color: palette.textMuted }]}>
+                    {item.categories.length} Categories →
+                  </Text>
+                </View>
+              </GlassCard>
+            </View>
           );
         })
       )}
@@ -178,8 +194,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     paddingHorizontal: 14,
-    height: 46,
-    borderRadius: 14,
+    minHeight: 48,
+    borderRadius: 24,
     borderWidth: 1,
   },
   searchInput: {
@@ -192,15 +208,16 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: 13,
+    paddingVertical: 9,
     borderRadius: 999,
     borderWidth: 1,
   },
   chipText: {
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.7,
+    fontSize: 12,
+    fontWeight: '700',
   },
   skeletonList: {
     gap: 12,
@@ -210,13 +227,15 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     fontSize: 13.5,
   },
-  card: {
-    gap: 8,
-  },
+  timelineRow: { flexDirection: 'row', gap: 8 },
+  timelineRail: { width: 16, alignItems: 'center', paddingTop: 19 },
+  timelineLine: { position: 'absolute', top: 20, bottom: -34, width: 1 },
+  timelineDot: { width: 13, height: 13, borderRadius: 7, borderWidth: 2 },
+  card: { flex: 1, gap: 8 },
   poster: {
     width: '100%',
     height: 146,
-    borderRadius: 14,
+    borderRadius: 18,
     marginBottom: 4,
   },
   badges: {

@@ -316,6 +316,7 @@ export interface AnnouncementItem {
   id: string;
   title: string;
   message: string;
+  summary?: string | null;
   category?: string | null;
   priority?: string | null;
   isPinned?: boolean;

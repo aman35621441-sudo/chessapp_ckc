@@ -13,6 +13,11 @@ const env = {
   ...process.env,
   EXPO_PUBLIC_APP_CHANNEL: 'preview',
   EXPO_PUBLIC_API_BASE_URL: 'https://api.chessknightclub.in',
+  ANDROID_HOME:
+    process.env.ANDROID_HOME ||
+    (isWin && process.env.LOCALAPPDATA
+      ? path.join(process.env.LOCALAPPDATA, 'Android', 'Sdk')
+      : undefined),
 };
 
 console.log('1/4 Running TypeScript, lint, and automated tests...');

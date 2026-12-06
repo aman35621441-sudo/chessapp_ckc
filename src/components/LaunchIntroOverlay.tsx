@@ -13,6 +13,8 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { useTheme } from '@/theme/ThemeProvider';
+
 export const STARTUP_SOUND_PREF_KEY = 'ckc.startup_sound_enabled.v1';
 
 const CKC_LOGO = require('../../assets/branding/ckc-logo.jpg');
@@ -29,6 +31,7 @@ export function LaunchIntroOverlay({
   readyToDismiss,
   onFinish,
 }: LaunchIntroOverlayProps) {
+  const { palette, isDark } = useTheme();
   const reducedMotion = useReducedMotion();
   const overlayOpacity = useSharedValue(1);
   const logoScale = useSharedValue(reducedMotion ? 1 : 0.84);
@@ -120,7 +123,7 @@ export function LaunchIntroOverlay({
   return (
     <Animated.View style={[styles.overlay, containerStyle]}>
       <LinearGradient
-        colors={['#09090B', '#14100E', '#09090B']}
+        colors={isDark ? ['#09090B', '#14100E', '#09090B'] : ['#F0F0EE', '#FFF0E7', '#F0F0EE']}
         style={StyleSheet.absoluteFill}
       />
 
@@ -137,7 +140,9 @@ export function LaunchIntroOverlay({
                 styles.chessTile,
                 {
                   backgroundColor: isGoldSquare
-                    ? 'rgba(200, 164, 93, 0.03)'
+                    ? isDark
+                      ? 'rgba(200, 164, 93, 0.03)'
+                      : 'rgba(244, 104, 43, 0.04)'
                     : 'transparent',
                 },
               ]}
@@ -146,16 +151,23 @@ export function LaunchIntroOverlay({
         })}
       </View>
 
-      {/* Royal gold ambient halo */}
-      <Animated.View pointerEvents="none" style={[styles.goldGlow, glowStyle]} />
+      {/* Soft ambient halo */}
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.goldGlow,
+          glowStyle,
+          !isDark && { backgroundColor: 'rgba(244, 104, 43, 0.12)' },
+        ]}
+      />
 
       <Animated.View style={[styles.logoBox, logoWrapStyle]}>
         <Image source={CKC_LOGO} style={styles.logo} resizeMode="contain" />
       </Animated.View>
 
       <Animated.View style={[styles.brandBlock, brandTextStyle]}>
-        <Text style={styles.title}>CHESS KNIGHT CLUB</Text>
-        <Text style={styles.tagline}>THINK. COMPETE. CONQUER.</Text>
+        <Text style={[styles.title, { color: palette.text }]}>CHESS KNIGHT CLUB</Text>
+        <Text style={[styles.tagline, { color: palette.gold }]}>THINK. COMPETE. CONQUER.</Text>
       </Animated.View>
     </Animated.View>
   );

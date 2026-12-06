@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AppState,
   AppStateStatus,
+  Linking,
   Pressable,
   StyleSheet,
   Switch,
@@ -36,11 +37,7 @@ import { formatInr, sanitizeDraftFields } from '@/utils/format';
 import { tournamentRegistrationSchema } from '@/validation/schemas';
 
 const GATEWAYS: { id: PaymentGateway; label: string }[] = [
-  { id: 'offline', label: 'Offline / Venue (Cash / UPI)' },
-  { id: 'razorpay', label: 'Razorpay' },
-  { id: 'cashfree', label: 'Cashfree' },
-  { id: 'phonepe', label: 'PhonePe' },
-  { id: 'payu', label: 'PayU' },
+  { id: 'razorpay', label: 'Razorpay (UPI / Card / NetBanking)' },
 ];
 
 export default function TournamentRegistrationScreen() {
@@ -48,13 +45,7 @@ export default function TournamentRegistrationScreen() {
   const id = Array.isArray(rawId) ? rawId[0] : rawId;
   const { palette } = useTheme();
   const control = useAppControlStore((s) => s.control);
-  const onlineGateways = GATEWAYS.filter(
-    (gw) => gw.id !== 'offline' && control.allowPaymentGateways[gw.id],
-  );
-  const availableGateways: { id: PaymentGateway; label: string }[] = [
-    GATEWAYS[0]!,
-    ...onlineGateways,
-  ];
+  const availableGateways: { id: PaymentGateway; label: string }[] = GATEWAYS;
   const router = useRouter();
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
@@ -78,7 +69,9 @@ export default function TournamentRegistrationScreen() {
     discountInr: number;
     finalFeeInr: number;
   } | null>(null);
-  const [gateway, setGateway] = useState<PaymentGateway>('offline');
+  const [gateway, setGateway] = useState<PaymentGateway>('razorpay');
+  const [razorpayOrderId, setRazorpayOrderId] = useState<string | null>(null);
+  const [payingRazorpay, setPayingRazorpay] = useState(false);
   const [joinWaitlist, setJoinWaitlist] = useState(false);
 
   const [savedDraftOffer, setSavedDraftOffer] =
@@ -322,11 +315,48 @@ export default function TournamentRegistrationScreen() {
             Registration ID: {createdRegistration.id}
             {'\n'}Category: {selectedCategory?.name ?? createdRegistration.categoryId}
             {'\n'}Payment Status: {createdRegistration.paymentStatus.toUpperCase()}
-            {createdRegistration.orderId ? `\nOrder ID: ${createdRegistration.orderId}` : ''}
+            {razorpayOrderId || createdRegistration.orderId
+              ? `\nOrder ID: ${razorpayOrderId || createdRegistration.orderId}`
+              : ''}
             {'\n'}Fee: {formatInr(createdRegistration.finalFeeInr ?? finalFee)}
           </Text>
+          {(createdRegistration.finalFeeInr ?? finalFee) > 0 &&
+          createdRegistration.paymentStatus !== 'paid_verified' ? (
+            <SpringButton
+              title={
+                payingRazorpay
+                  ? 'Creating Razorpay Order...'
+                  : `Pay ${formatInr(createdRegistration.finalFeeInr ?? finalFee)} with Razorpay`
+              }
+              loading={payingRazorpay}
+              onPress={async () => {
+                setErrorText(null);
+                setPayingRazorpay(true);
+                try {
+                  const amtInr = createdRegistration.finalFeeInr ?? finalFee;
+                  const order = await ckcApi.createRazorpayOrder({
+                    amount: Math.max(100, Math.round(amtInr * 100)),
+                    currency: 'INR',
+                    receipt: createdRegistration.id,
+                  });
+                  setRazorpayOrderId(order.order_id);
+                  const checkoutUrl = `https://www.chessknightclub.in/?razorpay_order=${encodeURIComponent(order.order_id)}&reg=${encodeURIComponent(createdRegistration.id)}`;
+                  await Linking.openURL(checkoutUrl);
+                } catch (err) {
+                  setErrorText(
+                    err instanceof ApiError
+                      ? err.message
+                      : 'Unable to initiate Razorpay payment.',
+                  );
+                } finally {
+                  setPayingRazorpay(false);
+                }
+              }}
+            />
+          ) : null}
           <SpringButton
             title="Open Entry Pass Wallet"
+            variant="outline"
             onPress={() => router.replace('/(player)/wallet')}
           />
         </GlassCard>

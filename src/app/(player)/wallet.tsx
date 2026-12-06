@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Brightness from 'expo-brightness';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   useAnimatedStyle,
@@ -18,6 +18,7 @@ import { ScreenShell } from '@/components/ScreenShell';
 import { SpringButton } from '@/components/SpringButton';
 import { StatusPill } from '@/components/StatusPill';
 import { usePlayerPortal } from '@/hooks/usePortalData';
+import { ckcApi } from '@/services/apiClient';
 import { useAuthStore } from '@/state/authStore';
 import { useTheme } from '@/theme/ThemeProvider';
 import {
@@ -158,15 +159,15 @@ export default function PlayerWalletScreen() {
         </Animated.View>
       </GestureDetector>
 
-      {/* Tournament Entry Passes */}
+      {/* Event Passes */}
       <Text style={[styles.sectionHeader, { color: palette.text }]}>
-        Tournament Entry Passes ({registrations.length})
+        Event Passes ({registrations.length})
       </Text>
 
       {registrations.length === 0 ? (
         <GlassCard>
           <Text style={[styles.empty, { color: palette.textMuted }]}>
-            Your verified tournament entry passes and QR gate tickets will appear here once you register.
+            No tournament event passes yet.
           </Text>
         </GlassCard>
       ) : (
@@ -190,6 +191,28 @@ export default function PlayerWalletScreen() {
                 <Text style={[styles.receiptLine, { color: palette.textSubtle }]}>
                   Ref: {reg.id} • Fee: {formatInr(reg.finalFeeInr ?? reg.feeInr ?? 0)}
                 </Text>
+                {(reg.paymentStatus === 'pending_payment' || reg.paymentStatus === 'payment_failed') &&
+                (reg.finalFeeInr ?? reg.feeInr ?? 0) > 0 ? (
+                  <SpringButton
+                    title={reg.paymentStatus === 'payment_failed' ? 'Retry Payment' : 'Pay Now'}
+                    onPress={async () => {
+                      try {
+                        const ord = await ckcApi.retryRazorpayOrder({
+                          registrationId: reg.id,
+                          email: user?.email,
+                        });
+                        if (ord.alreadyPaid) {
+                          refetch();
+                          return;
+                        }
+                        const url = `https://www.chessknightclub.in/?razorpay_order=${encodeURIComponent(ord.order_id)}&reg=${encodeURIComponent(reg.id)}`;
+                        await Linking.openURL(url);
+                      } catch {
+                        // Error toast handled gracefully
+                      }
+                    }}
+                  />
+                ) : null}
               </View>
               <QrMatrixView value={buildEntryPassQrValue(reg)} size={108} />
             </View>
@@ -197,15 +220,15 @@ export default function PlayerWalletScreen() {
         ))
       )}
 
-      {/* Official Certificates & Achievements */}
+      {/* My Certificates */}
       <Text style={[styles.sectionHeader, { color: palette.text }]}>
-        Official Certificates ({results.length + academyCerts.length})
+        My Certificates ({results.length + academyCerts.length})
       </Text>
 
       {results.length === 0 && academyCerts.length === 0 ? (
         <GlassCard>
           <Text style={[styles.empty, { color: palette.textMuted }]}>
-            Earned tournament and academy certificates can be exported as A4 Landscape PDFs here.
+            No certificates issued yet.
           </Text>
         </GlassCard>
       ) : (

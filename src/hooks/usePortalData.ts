@@ -12,6 +12,7 @@ import {
 } from '@/services/offlineCache';
 import { useAuthStore } from '@/state/authStore';
 import type { PlayerPortalResponse } from '@/types/api';
+import { normalizePlayerPortal } from '@/utils/playerPortal';
 
 export function usePlayerPortal() {
   const user = useAuthStore((s) => s.user);
@@ -22,7 +23,7 @@ export function usePlayerPortal() {
     enabled: Boolean(user && tokenPresent),
     queryFn: async () => {
       try {
-        const fresh = await ckcApi.getPlayerPortal();
+        const fresh = normalizePlayerPortal(await ckcApi.getPlayerPortal());
         if (user?.id) {
           await saveOwnerPortalCache(user.id, fresh);
         }
@@ -31,7 +32,7 @@ export function usePlayerPortal() {
         if (user?.id) {
           const cached = await loadOwnerPortalCache(user.id);
           if (cached?.data) {
-            return cached.data;
+            return normalizePlayerPortal(cached.data);
           }
         }
         throw err;

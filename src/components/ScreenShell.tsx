@@ -26,6 +26,7 @@ interface ScreenShellProps {
   refreshing?: boolean;
   onRefresh?: () => void;
   bottomPadding?: number;
+  scrollRef?: React.Ref<React.ComponentRef<typeof ScrollView>>;
 }
 
 export function ScreenShell({
@@ -38,6 +39,7 @@ export function ScreenShell({
   refreshing = false,
   onRefresh,
   bottomPadding = 28,
+  scrollRef,
 }: ScreenShellProps) {
   const { palette } = useTheme();
   const insets = useSafeAreaInsets();
@@ -65,11 +67,11 @@ export function ScreenShell({
           ) : null}
           {title ? (
             <View style={styles.headerTextWrap}>
-              <Text style={[styles.title, { color: palette.text }]} numberOfLines={1}>
+              <Text accessibilityRole="header" style={[styles.title, { color: palette.text }]} numberOfLines={2}>
                 {title}
               </Text>
               {subtitle ? (
-                <Text style={[styles.subtitle, { color: palette.gold }]} numberOfLines={1}>
+                <Text style={[styles.subtitle, { color: palette.textMuted }]} numberOfLines={1}>
                   {subtitle}
                 </Text>
               ) : null}
@@ -82,6 +84,7 @@ export function ScreenShell({
 
   const body = scroll ? (
     <ScrollView
+      ref={scrollRef}
       contentContainerStyle={[
         styles.scrollContent,
         {
@@ -122,31 +125,6 @@ export function ScreenShell({
 
   return (
     <LinearGradient colors={palette.heroGradient} style={styles.flex}>
-      {/* Ambient editorial aura glows inspired by warm peach & soft mint washes */}
-      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-        <View
-          style={[
-            styles.auraOrbTop,
-            {
-              backgroundColor:
-                palette.mode === 'light'
-                  ? 'rgba(255, 210, 166, 0.34)'
-                  : 'rgba(200, 164, 93, 0.10)',
-            },
-          ]}
-        />
-        <View
-          style={[
-            styles.auraOrbSide,
-            {
-              backgroundColor:
-                palette.mode === 'light'
-                  ? 'rgba(189, 229, 219, 0.32)'
-                  : 'rgba(114, 47, 55, 0.12)',
-            },
-          ]}
-        />
-      </View>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -160,22 +138,6 @@ export function ScreenShell({
 const styles = StyleSheet.create({
   flex: {
     flex: 1,
-  },
-  auraOrbTop: {
-    position: 'absolute',
-    top: -90,
-    left: -60,
-    width: 300,
-    height: 300,
-    borderRadius: 150,
-  },
-  auraOrbSide: {
-    position: 'absolute',
-    top: 120,
-    right: -80,
-    width: 260,
-    height: 260,
-    borderRadius: 130,
   },
   scrollContent: {
     paddingHorizontal: 18,
@@ -200,9 +162,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -211,9 +173,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   title: {
-    fontSize: 20,
+    fontSize: 24,
     fontWeight: '800',
-    letterSpacing: 0.3,
+    letterSpacing: -0.6,
   },
   subtitle: {
     fontSize: 12,

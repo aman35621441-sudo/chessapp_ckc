@@ -43,7 +43,7 @@ export function GlassCard({
     backgroundColor: palette.surfaceGlass,
     borderColor: goldBorder ? palette.borderGold : palette.border,
     borderWidth: 1,
-    borderRadius: 24,
+    borderRadius: 26,
     padding: 18,
   };
 
@@ -95,9 +95,9 @@ export function GlassCard({
 const styles = StyleSheet.create({
   shadow: {
     shadowColor: '#1A1610',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.06,
-    shadowRadius: 20,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.045,
+    shadowRadius: 9,
+    elevation: 1,
   },
 });
