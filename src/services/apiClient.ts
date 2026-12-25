@@ -346,12 +346,108 @@ export const ckcApi = {
         retryOnNetworkError: true,
       },
     ),
+  getMobileOtpConfig: () =>
+    apiRequest<{
+      provider: string;
+      widgetId: string;
+      tokenAuth: string;
+      otpLength: number;
+      resendIntervalSeconds: number;
+      maxResends: number;
+      expiryMinutes: number;
+      captchaEnabled: boolean;
+    }>('/api/auth/mobile/config', { method: 'GET', retryOnNetworkError: true }),
+  verifyMobileRegisterMsg91: (phone: string, accessToken: string, email?: string) =>
+    apiRequest<{
+      verified: boolean;
+      phoneE164: string;
+      provider: string;
+      mobileVerificationToken: string;
+      verifiedAt: string;
+    }>('/api/auth/register/mobile/verify-msg91', {
+      method: 'POST',
+      body: {
+        phone: phone.trim(),
+        accessToken: accessToken.trim(),
+        email: email?.trim().toLowerCase(),
+      },
+      retryOnNetworkError: false,
+    }),
+  verifyPlayerMobileMsg91: (phone: string, accessToken: string) =>
+    apiRequest<{
+      verified: boolean;
+      phoneE164: string;
+      provider: string;
+      verifiedAt: string;
+    }>('/api/player/mobile/verify-msg91', {
+      method: 'POST',
+      body: { phone: phone.trim(), accessToken: accessToken.trim() },
+      retryOnNetworkError: false,
+    }),
+  savePendingRegistration: (payload: {
+    email: string;
+    phone?: string;
+    emailVerificationToken?: string;
+    mobileVerificationToken?: string;
+    draftPayload?: Record<string, unknown>;
+  }) =>
+    apiRequest<{
+      ok: boolean;
+      id: string;
+      email: string;
+      phoneE164: string | null;
+      emailVerified: boolean;
+      phoneVerified: boolean;
+    }>('/api/auth/register/pending', {
+      method: 'POST',
+      body: payload,
+      retryOnNetworkError: false,
+    }),
+  getPendingRegistration: (email: string) =>
+    apiRequest<{
+      pending: {
+        id: string;
+        email: string;
+        phoneE164: string | null;
+        emailVerified: boolean;
+        phoneVerified: boolean;
+        draftPayload: Record<string, unknown>;
+        emailVerificationToken?: string;
+        mobileVerificationToken?: string;
+      } | null;
+    }>(`/api/auth/register/pending?email=${encodeURIComponent(email.trim().toLowerCase())}`, {
+      method: 'GET',
+      retryOnNetworkError: true,
+    }),
+  sendMobileRegisterOtp: (phone: string, email?: string) =>
+    apiRequest<{
+      ok: boolean;
+      phoneE164: string;
+      expiresInSeconds: number;
+      resendCooldownSeconds?: number;
+    }>('/api/auth/register/mobile/send-otp', {
+      method: 'POST',
+      body: { phone: phone.trim(), email: email?.trim().toLowerCase() },
+      retryOnNetworkError: false,
+    }),
+  verifyMobileRegisterOtp: (phone: string, otp: string, email?: string) =>
+    apiRequest<{
+      verified: boolean;
+      phoneE164: string;
+      mobileVerificationToken: string;
+    }>('/api/auth/register/mobile/verify-otp', {
+      method: 'POST',
+      body: { phone: phone.trim(), otp: otp.trim(), email: email?.trim().toLowerCase() },
+      retryOnNetworkError: true,
+    }),
   registerPlayer: async (payload: {
     firstName: string;
     lastName: string;
     email: string;
     password: string;
     emailVerificationToken: string;
+    mobileVerificationToken: string;
+    smsPromotionalOptIn?: boolean;
     fatherName?: string;
     motherName?: string;
     dateOfBirth?: string;

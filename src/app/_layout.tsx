@@ -96,11 +96,16 @@ function RootNavigator() {
         }
       }
     });
-    const tokenSub = Notifications.addPushTokenListener(() => {
-      if (useAuthStore.getState().user) {
-        registerDevicePushToken(true).catch(() => undefined);
-      }
-    });
+    let tokenSub: { remove: () => void } | null = null;
+    try {
+      tokenSub = Notifications.addPushTokenListener(() => {
+        if (useAuthStore.getState().user) {
+          registerDevicePushToken(true).catch(() => undefined);
+        }
+      });
+    } catch {
+      // Remote push token listeners are unavailable in Expo Go on Android SDK 53+
+    }
     const responseSub = Notifications.addNotificationResponseReceivedListener((res) => {
       const data = res.notification.request.content.data as
         | { screen?: string; deepLink?: string }
@@ -116,7 +121,7 @@ function RootNavigator() {
     });
     return () => {
       sub.remove();
-      tokenSub.remove();
+      tokenSub?.remove();
       responseSub.remove();
     };
   }, [checkNow, refreshControl, router]);
