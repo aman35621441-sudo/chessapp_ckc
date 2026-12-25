@@ -4,6 +4,7 @@ import * as Application from 'expo-application';
 import * as Device from 'expo-device';
 import {
   AndroidImportance,
+  getDevicePushTokenAsync,
   getExpoPushTokenAsync,
   getPermissionsAsync,
   requestPermissionsAsync,
@@ -93,22 +94,30 @@ export async function registerDevicePushToken(onlyIfGranted = true): Promise<str
     const projectId =
       (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)?.eas
         ?.projectId ?? Constants.easConfig?.projectId;
-    const tokenRes = await getExpoPushTokenAsync(projectId ? { projectId } : undefined).catch(
-      async () => getExpoPushTokenAsync().catch(() => null),
-    );
-    const token = tokenRes?.data;
-    if (!token) return null;
+    const [expoRes, fcmRes] = await Promise.all([
+      getExpoPushTokenAsync(projectId ? { projectId } : undefined).catch(
+        async () => getExpoPushTokenAsync().catch(() => null),
+      ),
+      Platform.OS === 'android' ? getDevicePushTokenAsync().catch(() => null) : Promise.resolve(null),
+    ]);
+    const fcmToken = typeof fcmRes?.data === 'string' ? fcmRes.data : null;
+    const expoToken = expoRes?.data ?? null;
+    const primaryToken = fcmToken || expoToken;
+    if (!primaryToken) return null;
 
-    await AsyncStorage.setItem(LAST_PUSH_TOKEN_KEY, token).catch(() => undefined);
-    await ckcApi
-      .registerPushToken({
-        pushToken: token,
-        platform: Platform.OS === 'ios' ? 'ios' : 'android',
-        deviceName: Device.modelName ?? Device.deviceName ?? 'Android Device',
-        appVersion: Application.nativeApplicationVersion ?? '1.0.4',
-      })
-      .catch(() => undefined);
-    return token;
+    await AsyncStorage.setItem(LAST_PUSH_TOKEN_KEY, primaryToken).catch(() => undefined);
+    const meta = {
+      platform: (Platform.OS === 'ios' ? 'ios' : 'android') as 'ios' | 'android',
+      deviceName: Device.modelName ?? Device.deviceName ?? 'Android Device',
+      appVersion: Application.nativeApplicationVersion ?? '1.0.8',
+    };
+    if (fcmToken) {
+      await ckcApi.registerPushToken({ pushToken: fcmToken, ...meta }).catch(() => undefined);
+    }
+    if (expoToken && expoToken !== fcmToken) {
+      await ckcApi.registerPushToken({ pushToken: expoToken, ...meta }).catch(() => undefined);
+    }
+    return primaryToken;
   } catch {
     return null;
   }

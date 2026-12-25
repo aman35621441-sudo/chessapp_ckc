@@ -48,6 +48,13 @@ export interface AuthUser {
   agreedToClubTerms?: boolean;
   email: string;
   phone?: string | null;
+  mobileE164?: string | null;
+  emailVerified?: boolean;
+  emailVerifiedAt?: string | null;
+  phoneVerified?: boolean;
+  phoneVerifiedAt?: string | null;
+  smsOptOut?: boolean;
+  smsPromotionalOptIn?: boolean;
   city?: string | null;
   role: string;
   panelPermissions: PanelPermission[];
@@ -198,6 +205,13 @@ export interface TournamentRegistration {
   playerName: string;
   email: string;
   phone?: string | null;
+  mobileE164?: string | null;
+  emailVerified?: boolean;
+  emailVerifiedAt?: string | null;
+  phoneVerified?: boolean;
+  phoneVerifiedAt?: string | null;
+  smsOptOut?: boolean;
+  smsPromotionalOptIn?: boolean;
   city?: string | null;
   ckcPlayerId?: string | null;
   orderId?: string | null;

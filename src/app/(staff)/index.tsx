@@ -167,6 +167,38 @@ export default function StaffOperationsOverviewScreen() {
           </GlassCard>
         ) : null}
 
+        <GlassCard style={styles.actionTile} onPress={() => router.push('/(staff)/hr' as never)}>
+          <Ionicons name="id-card-outline" size={24} color={palette.gold} />
+          <Text style={[styles.actionTitle, { color: palette.text }]}>HR &amp; Employees</Text>
+          <Text style={[styles.actionSub, { color: palette.textMuted }]}>Leaves, reports &amp; IDs</Text>
+        </GlassCard>
+
+        <GlassCard style={styles.actionTile} onPress={() => router.push('/(staff)/crm' as never)}>
+          <Ionicons name="briefcase-outline" size={24} color={palette.gold} />
+          <Text style={[styles.actionTitle, { color: palette.text }]}>CRM &amp; Support</Text>
+          <Text style={[styles.actionSub, { color: palette.textMuted }]}>Leads &amp; player tickets</Text>
+        </GlassCard>
+
+        <GlassCard style={styles.actionTile} onPress={() => router.push('/(staff)/finance' as never)}>
+          <Ionicons name="wallet-outline" size={24} color={palette.gold} />
+          <Text style={[styles.actionTitle, { color: palette.text }]}>Finance &amp; Invoices</Text>
+          <Text style={[styles.actionSub, { color: palette.textMuted }]}>Expense approvals</Text>
+        </GlassCard>
+
+        <GlassCard style={styles.actionTile} onPress={() => router.push('/(staff)/ai' as never)}>
+          <Ionicons name="sparkles-outline" size={24} color={palette.goldBright} />
+          <Text style={[styles.actionTitle, { color: palette.text }]}>AI Staff Assistant</Text>
+          <Text style={[styles.actionSub, { color: palette.textMuted }]}>Bedrock &amp; Translate</Text>
+        </GlassCard>
+
+        {user?.role === 'admin' ? (
+          <GlassCard style={styles.actionTile} onPress={() => router.push('/(staff)/aws-control' as never)}>
+            <Ionicons name="cloud-outline" size={24} color={palette.gold} />
+            <Text style={[styles.actionTitle, { color: palette.text }]}>AWS Control Centre</Text>
+            <Text style={[styles.actionSub, { color: palette.textMuted }]}>Budgets &amp; service health</Text>
+          </GlassCard>
+        ) : null}
+
         <GlassCard style={styles.actionTile} onPress={() => router.push('/(staff)/more')}>
           <Ionicons name="layers-outline" size={24} color={palette.gold} />
           <Text style={[styles.actionTitle, { color: palette.text }]}>

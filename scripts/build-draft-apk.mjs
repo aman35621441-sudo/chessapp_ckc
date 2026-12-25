@@ -41,10 +41,14 @@ if (isWin) {
   }
   const appGradle = path.join(root, 'android', 'app', 'build.gradle');
   let ag = fs.readFileSync(appGradle, 'utf8');
-  if (!ag.includes('C:/ckc-cxx/app')) {
+  if (!ag.includes('C:/x/a')) {
     ag = ag.replace(
       /namespace 'in\.chessknightclub\.app[^']*'/,
-      (m) => `${m}\n    externalNativeBuild { cmake { buildStagingDirectory = file("C:/ckc-cxx/app") } }`,
+      (m) => `${m}\n    externalNativeBuild { cmake { buildStagingDirectory = file("C:/x/a") } }`,
+    );
+    ag = ag.replace(
+      /defaultConfig \{/,
+      `defaultConfig {\n        externalNativeBuild { cmake { arguments "-DCMAKE_OBJECT_PATH_MAX=240" } }`,
     );
     fs.writeFileSync(appGradle, ag);
   }

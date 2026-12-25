@@ -7,6 +7,7 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { FormField } from '@/components/FormField';
 import { GlassCard } from '@/components/GlassCard';
+import { Msg91MobileVerifier } from '@/components/Msg91MobileVerifier';
 import { ScreenShell } from '@/components/ScreenShell';
 import { SpringButton } from '@/components/SpringButton';
 import { StatusPill } from '@/components/StatusPill';
@@ -35,6 +36,10 @@ export default function SignUpScreen() {
   const [otpSent, setOtpSent] = useState(false);
   const [cooldown, setCooldown] = useState(0);
   const [verificationToken, setVerificationToken] = useState('');
+
+  // Step 2: Mobile OTP (MSG91) + Personal + Password + KYC
+  const [mobileVerificationToken, setMobileVerificationToken] = useState('');
+  const [smsPromotionalOptIn, setSmsPromotionalOptIn] = useState(false);
 
   // Step 2: Personal + Password + KYC
   const [firstName, setFirstName] = useState('');
@@ -74,6 +79,9 @@ export default function SignUpScreen() {
         if (typeof saved.stateName === 'string') setStateName(saved.stateName);
         if (typeof saved.address === 'string') setAddress(saved.address);
         if (typeof saved.phone === 'string') setPhone(saved.phone);
+        if (typeof saved.mobileVerificationToken === 'string' && saved.mobileVerificationToken) {
+          setMobileVerificationToken(saved.mobileVerificationToken);
+        }
       })
       .catch(() => undefined);
     return () => {
@@ -89,6 +97,7 @@ export default function SignUpScreen() {
       JSON.stringify({
         email,
         verificationToken,
+        mobileVerificationToken,
         firstName,
         lastName,
         fatherName,
@@ -113,6 +122,7 @@ export default function SignUpScreen() {
     stateName,
     address,
     phone,
+    mobileVerificationToken,
   ]);
 
   useEffect(() => {
@@ -164,6 +174,24 @@ export default function SignUpScreen() {
       }
       setVerificationToken(res.verificationToken);
       setStep(2);
+      void ckcApi
+        .savePendingRegistration({
+          email: parsed.data.email,
+          phone: phone.trim() || undefined,
+          emailVerificationToken: res.verificationToken,
+          mobileVerificationToken: mobileVerificationToken || undefined,
+          draftPayload: {
+            firstName,
+            lastName,
+            fatherName,
+            motherName,
+            dateOfBirth,
+            district,
+            state: stateName,
+            address,
+          },
+        })
+        .catch(() => undefined);
     } catch (err) {
       setErrorMsg(err instanceof ApiError ? err.message : 'Invalid or expired OTP.');
     } finally {
@@ -217,6 +245,10 @@ export default function SignUpScreen() {
       setErrorMsg(parsed.error.issues[0]?.message ?? 'Review your details');
       return;
     }
+    if (!mobileVerificationToken) {
+      setErrorMsg('Please verify your Indian mobile number via SMS OTP before registering.');
+      return;
+    }
 
     setLoading(true);
     useAppActivityStore.getState().beginOperation('player_signup');
@@ -227,6 +259,8 @@ export default function SignUpScreen() {
         email: email.trim().toLowerCase(),
         password: parsed.data.password,
         emailVerificationToken: verificationToken,
+        mobileVerificationToken,
+        smsPromotionalOptIn,
         fatherName: parsed.data.fatherName,
         motherName: parsed.data.motherName,
         dateOfBirth: parsed.data.dateOfBirth,
@@ -364,13 +398,56 @@ export default function SignUpScreen() {
             onChangeText={setPassword}
             placeholder="Choose a strong password"
           />
-          <FormField
-            label="Mobile / WhatsApp Number *"
-            keyboardType="phone-pad"
-            value={phone}
-            onChangeText={setPhone}
-            placeholder="10-digit mobile number"
+          <Msg91MobileVerifier
+            mode="register"
+            phone={phone}
+            email={email}
+            verified={Boolean(mobileVerificationToken)}
+            disabled={loading}
+            onPhoneChange={(v) => {
+              setPhone(v);
+              if (mobileVerificationToken) setMobileVerificationToken('');
+            }}
+            onVerified={({ phoneE164, mobileVerificationToken: tok }) => {
+              setPhone(phoneE164);
+              if (tok) {
+                setMobileVerificationToken(tok);
+                void ckcApi
+                  .savePendingRegistration({
+                    email: email.trim().toLowerCase(),
+                    phone: phoneE164,
+                    emailVerificationToken: verificationToken || undefined,
+                    mobileVerificationToken: tok,
+                    draftPayload: {
+                      firstName,
+                      lastName,
+                      fatherName,
+                      motherName,
+                      dateOfBirth,
+                      district,
+                      state: stateName,
+                      address,
+                    },
+                  })
+                  .catch(() => undefined);
+              }
+              setErrorMsg(null);
+            }}
+            onError={(msg) => setErrorMsg(msg)}
           />
+          <Pressable
+            onPress={() => setSmsPromotionalOptIn((v) => !v)}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 }}
+          >
+            <Ionicons
+              name={smsPromotionalOptIn ? 'checkbox' : 'square-outline'}
+              size={18}
+              color={palette.gold}
+            />
+            <Text style={{ flex: 1, fontSize: 12, color: palette.textMuted }}>
+              Receive optional tournament alerts & reminders via SMS.
+            </Text>
+          </Pressable>
           <FormField
             label="Date of Birth (YYYY-MM-DD) *"
             value={dateOfBirth}

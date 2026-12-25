@@ -5,13 +5,11 @@ import { FloatingTabBar, type FloatingTabConfig } from '@/components/FloatingTab
 import { isStaffUser } from '@/permissions/rbac';
 import { useAppControlStore } from '@/state/appControlStore';
 import { useAuthStore } from '@/state/authStore';
-import { useI18n } from '@/utils/i18n';
 
 export default function StaffTabsLayout() {
   const user = useAuthStore((s) => s.user);
   const isBootstrapping = useAuthStore((s) => s.isBootstrapping);
   const enableStaffWorkspace = useAppControlStore((s) => s.control.enableStaffWorkspace);
-  const { t } = useI18n();
 
   if (!isBootstrapping && !user) {
     return <Redirect href="/auth/sign-in" />;
@@ -21,13 +19,13 @@ export default function StaffTabsLayout() {
     return <Redirect href="/(player)" />;
   }
 
+  // CKC Connect v1.0.8 Staff Bottom Navigation: Home, Chats, Calls, Tasks, Profile
   const tabConfigs: Record<string, FloatingTabConfig> = {
-    index: { icon: 'grid-outline', activeIcon: 'grid', label: t('operations') },
-    players: { icon: 'people-outline', activeIcon: 'people', label: t('players') },
-    scanner: { icon: 'scan-outline', activeIcon: 'scan', label: t('scanner') },
-    rounds: { icon: 'git-network-outline', activeIcon: 'git-network', label: t('rounds') },
-    connect: { icon: 'chatbubbles-outline', activeIcon: 'chatbubbles', label: t('connect') },
-    more: { icon: 'options-outline', activeIcon: 'options', label: t('more') },
+    index: { icon: 'home-outline', activeIcon: 'home', label: 'Home' },
+    connect: { icon: 'chatbubbles-outline', activeIcon: 'chatbubbles', label: 'Chats' },
+    calls: { icon: 'call-outline', activeIcon: 'call', label: 'Calls' },
+    tasks: { icon: 'checkbox-outline', activeIcon: 'checkbox', label: 'Tasks' },
+    profile: { icon: 'person-circle-outline', activeIcon: 'person-circle', label: 'Profile' },
   };
 
   return (
@@ -35,12 +33,22 @@ export default function StaffTabsLayout() {
       screenOptions={{ headerShown: false }}
       tabBar={(props) => <FloatingTabBar {...props} tabConfigs={tabConfigs} />}
     >
-      <Tabs.Screen name="index" options={{ title: t('operations') }} />
-      <Tabs.Screen name="players" options={{ title: t('players') }} />
-      <Tabs.Screen name="scanner" options={{ title: t('scanner') }} />
-      <Tabs.Screen name="rounds" options={{ title: t('rounds') }} />
-      <Tabs.Screen name="connect" options={{ title: t('connect') }} />
-      <Tabs.Screen name="more" options={{ title: t('more') }} />
+      <Tabs.Screen name="index" options={{ title: 'Home' }} />
+      <Tabs.Screen name="connect" options={{ title: 'Chats' }} />
+      <Tabs.Screen name="calls" options={{ title: 'Calls' }} />
+      <Tabs.Screen name="tasks" options={{ title: 'Tasks' }} />
+      <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
+
+      {/* Additional CKC Connect Modules launched from Home & Menu */}
+      <Tabs.Screen name="players" options={{ href: null }} />
+      <Tabs.Screen name="scanner" options={{ href: null }} />
+      <Tabs.Screen name="rounds" options={{ href: null }} />
+      <Tabs.Screen name="more" options={{ href: null }} />
+      <Tabs.Screen name="hr" options={{ href: null }} />
+      <Tabs.Screen name="crm" options={{ href: null }} />
+      <Tabs.Screen name="finance" options={{ href: null }} />
+      <Tabs.Screen name="ai" options={{ href: null }} />
+      <Tabs.Screen name="aws-control" options={{ href: null }} />
     </Tabs>
   );
 }
