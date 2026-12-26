@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "1062189819769",
+    "project_id": "chess-knight-club",
+    "storage_bucket": "chess-knight-club.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1062189819769:android:2118f545d48b12fdb031a8",
+        "android_client_info": {
+          "package_name": "in.chessknightclub.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAzz0XjLWjxMHflx8DjMNcOLI8ytXHTTA4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1062189819769:android:3fff906a8c64a49ab031a8",
+        "android_client_info": {
+          "package_name": "in.chessknightclub.app.preview"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAzz0XjLWjxMHflx8DjMNcOLI8ytXHTTA4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
